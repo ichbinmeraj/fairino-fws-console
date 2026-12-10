@@ -7,6 +7,32 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 ## [Unreleased]
 
 ### Added
+- **Teach → Waypoint sequences**: build an ordered list over the taught
+  points (moves, arcs, waits, input waits, outputs, repeat blocks, counters,
+  pauses), preview it as a ghost, and have the gateway generate and upload
+  the program.
+- **Teach → go to / return home**: per-point "go to", a home point, and the
+  switch for go-to, all through the gateway's guarded routes and its workflow
+  policy.
+- **Programs → Release**: lint, path check, preview and approval for the
+  exact version on the controller, with the release mode shown and
+  changeable (name and reason required).
+- **Programs → Run monitor**: the program source with the current line
+  marked while it runs, speed override buttons that respect the approved
+  cap, and "Make step copy".
+- **I/O → Named inputs and outputs**: names, hazard marking, live values
+  where the firmware reports them, and a warning for hazard outputs the stop
+  routine does not cover.
+
+### Changed
+- Free-drive uses the gateway's guarded route. It shows the payload in use
+  before entering, and Exit no longer needs the control lease.
+
+### Fixed
+- Deleting a taught point called a client method that does not exist, so the
+  delete never reached the gateway.
+
+### Added
 
 - **An AUTO / MANUAL mode toggle on the Operate panel.** The controller
   silently ignores program starts while it is in manual mode — nothing
