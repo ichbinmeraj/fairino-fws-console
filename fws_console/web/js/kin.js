@@ -145,17 +145,17 @@ export const MODELS = {
 // lengths. Fitted the same way, against an FR20's own GetForwardKin (software
 // v3.8.1.1): 63 joint configurations, 0.00003 mm RMS, 0.00008 mm worst case.
 //   d1 215 · a2 1000 · a3 716 · d4 166 · d5 138 · flange 120   (mm)
-// No meshes yet, so it draws as the skeleton — to scale, which is the point:
-// the FR5 shell on an arm twice its size is what "shape only" was warning of.
+// Its body (models/fr20.json) is NOT the vendor's shell: it is plain cylinders
+// generated from this chain by tools/make_primitive_shell.py, so joints and
+// link lengths are true to scale and the housings are approximate.
 MODELS.fr20 = {
   ...MODELS.fr5,
   id: 'fr20',
   label: 'FR20 (measured)',
   note: 'Fitted to this controller’s own GetForwardKin: '
-      + '0.00 mm RMS over 63 sampled poses. Skeleton view, no shell meshes yet.',
+      + '0.00 mm RMS over 63 sampled poses. Body drawn as simple cylinders, not the real shell.',
   reach: 1854,
-  meshUrl: undefined,
-  meshLinks: undefined,
+  meshUrl: 'models/fr20.json',
   chain: [
     { xyz: [0, 0, 0],      twist: 0 },
     { xyz: [0, 0, 215],    twist: Math.PI / 2 },
