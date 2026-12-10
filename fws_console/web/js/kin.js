@@ -141,9 +141,36 @@ export const MODELS = {
   },
 };
 
+// FR20: same structure as the FR5 (the frames/points code is shared), its own
+// lengths. Fitted the same way, against an FR20's own GetForwardKin (software
+// v3.8.1.1): 63 joint configurations, 0.00003 mm RMS, 0.00008 mm worst case.
+//   d1 215 · a2 1000 · a3 716 · d4 166 · d5 138 · flange 120   (mm)
+// No meshes yet, so it draws as the skeleton — to scale, which is the point:
+// the FR5 shell on an arm twice its size is what "shape only" was warning of.
+MODELS.fr20 = {
+  ...MODELS.fr5,
+  id: 'fr20',
+  label: 'FR20 (measured)',
+  note: 'Fitted to this controller’s own GetForwardKin: '
+      + '0.00 mm RMS over 63 sampled poses. Skeleton view, no shell meshes yet.',
+  reach: 1854,
+  meshUrl: undefined,
+  meshLinks: undefined,
+  chain: [
+    { xyz: [0, 0, 0],      twist: 0 },
+    { xyz: [0, 0, 215],    twist: Math.PI / 2 },
+    { xyz: [-1000, 0, 0],  twist: 0 },
+    { xyz: [-716, 0, 0],   twist: 0 },
+    { xyz: [0, 0, 166],    twist: Math.PI / 2 },
+    { xyz: [0, 0, 138],    twist: -Math.PI / 2 },
+  ],
+  flange: [0, 0, 120],
+};
+
 /** Pick a model from the controller's reported model string. */
 export function modelFor(robotModel) {
   if (!robotModel) return MODELS.sim;
+  if (/FR20/i.test(robotModel)) return MODELS.fr20;
   return /FR5/i.test(robotModel) ? MODELS.fr5 : MODELS.sim;
 }
 
