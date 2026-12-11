@@ -8,6 +8,20 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ### Added
 
+- **Zones on the 3D stage.** A **Zones** button opens a drawer over the
+  stage for the cell's tables, columns, walls and floor (and a box to stay
+  inside). Zones are the gateway's data (`/api/v1/zones`); the console draws
+  them over the arm, shows the live clearance to each and the link that is
+  closest, turns a zone red while the arm is inside it, and edits them with
+  numbers or by jogging the TCP to a centre, a surface or two opposite
+  corners. Changing, switching off or deleting a zone asks for a reason,
+  which the gateway records. **Show body** draws the capsules the gateway
+  checks with, so an estimated body can be compared with the real arm. The
+  drawer states that this is the gateway's operational check and not a
+  safety function, names the controller-side layer, and says so when zones
+  are drawn but not enforced. A refused jog shows the gateway's own reason.
+- **A measured FR20 model** and a primitive body for it.
+
 - **An AUTO / MANUAL mode toggle on the Operate panel.** The controller
   silently ignores program starts while it is in manual mode — nothing
   fails, nothing runs — so the mode has to be visible before the Run button
