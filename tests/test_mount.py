@@ -688,3 +688,16 @@ class TestNoLeftoverConflict:
                 if re.match(r"^(<{7}|>{7}|={7})( |$)", line):
                     bad.append(f"{f.name}:{n}")
         assert not bad, bad
+
+
+class TestArmPower:
+    def test_a_commanded_value_is_shown_as_commanded_not_as_read(self):
+        """Arm power is not in the status frame. The gateway says what it
+        last commanded; the console shows that for every client, labels it
+        as commanded, and keeps green for a value that was read."""
+        main = (WEB / "js" / "main.js").read_text()
+        assert "/api/v1/robot/status" in main
+        assert "last_set_by_gateway" in main
+        assert "'Commanded '" in main and "Not read back" in main
+        assert "enabledState && enabledRead ? 'ok'" in main
+        assert "kind === 'audit.robot.enable'" in main

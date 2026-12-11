@@ -16,6 +16,12 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 - The console stuck at "connecting…": a merge-conflict marker was left in
   `js/sander.js`, so the page's script did not load. Removed; a test and a CI
   step now check that no marker is shipped and that every module parses.
+- Arm power no longer shows "Unknown" in every console that did not switch
+  it itself. The console reads what the gateway last commanded
+  (`GET /robot/status`, `enabled.last_set_by_gateway`) and shows "Commanded
+  on" or "Commanded off" with how long ago, in every open console. It is not
+  shown in green and says it is not read back. Needs a gateway that reports
+  it; with an older gateway nothing changes.
 - Buttons follow the live state instead of switching on whenever control is
   held: Run needs a loaded program and nothing running, Pause a running
   program, Resume a paused one, and the sander's Start is off while its

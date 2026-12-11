@@ -35,7 +35,9 @@ let lastLimits = null;
 let readOnly = false;
 let toolOffset = null;
 let toolKnown = false;      // false => the drawn tip omits the tool transform
-let enabledState = null;            // null = unknown until first command
+let enabledState = null;            // null = unknown; else last COMMANDED value
+let enabledRead = false;            // true only if the gateway read it back
+let enabledAgeS = null;             // seconds since the gateway commanded it
 let modeState = null;               // 'auto' | 'manual' | null = unknown
 let modeSource = '';                // where GET /robot/mode said its answer came from
 let programRunning = null;          // from the frame; null until first seen
@@ -274,25 +276,67 @@ enableSwitch.onclick = () => {
       loadMode({ quiet: true });
       if (r === RUN_FAILED) return;
       enabledState = next;
+      enabledRead = false;
+      enabledAgeS = 0;
       reflectEnable();
+      loadEnable();
     });
 };
 
+/** Ask the gateway what it knows about arm power.
+ *
+ * Arm power is not in the status frame, so the gateway cannot read it. It
+ * does remember the last value it commanded, for every client: a console
+ * opened later, or on another screen, then shows the same thing instead of
+ * "Unknown". That is still what was commanded, not what is, and it is
+ * labelled so. An older gateway has no such field: the state stays as it
+ * was. */
+async function loadEnable() {
+  try {
+    const e = ((await api.get('/api/v1/robot/status')) || {}).enabled || {};
+    if (typeof e.value === 'boolean') {
+      enabledState = e.value; enabledRead = true; enabledAgeS = null;
+    } else if (typeof e.last_set_by_gateway === 'boolean') {
+      enabledState = e.last_set_by_gateway; enabledRead = false;
+      enabledAgeS = typeof e.last_set_age_s === 'number' ? e.last_set_age_s : null;
+    } else if ('last_set_by_gateway' in e) {
+      enabledState = null; enabledRead = false; enabledAgeS = null;
+    }
+  } catch { /* older gateway, or not reachable: keep what we had */ }
+  reflectEnable();
+}
+
+function ago(s) {
+  if (s === null) return '';
+  if (s < 90) return 'just now';
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3600)} h ago`;
+}
+
 function reflectEnable() {
-  // The gateway reports no arm-power field on any endpoint, so until the
-  // operator commands enable/disable the state is genuinely UNKNOWN. Render
-  // that as a distinct third position (not a confident "off"), so nobody
-  // toggles a switch believing it reflects the arm.
+  // The controller's status frame carries no arm-power field, so the state
+  // is never read. Until somebody commands it through the gateway it is
+  // genuinely UNKNOWN: a distinct third position, not a confident "off".
+  // After that it is the last COMMANDED value and says so, because an
+  // E-stop, a fault or the pendant changes arm power unseen.
+  const cmd = enabledState !== null && !enabledRead;
   enableSwitch.setAttribute('aria-checked', String(enabledState === true));
   enableSwitch.classList.toggle('unknown', enabledState === null);
   enableSwitch.title = enabledState === null
-    ? 'The gateway does not report arm power; take control and toggle to set it.'
-    : '';
+    ? 'Arm power has not been commanded through the gateway, and it cannot be read; take control and toggle to set it.'
+    : cmd
+      ? `Last commanded ${enabledState ? 'on' : 'off'} through the gateway${
+        enabledAgeS === null ? '' : `, ${ago(enabledAgeS)}`}. Not read back: an `
+        + 'E-stop, a fault or the pendant can change it without the gateway seeing.'
+      : '';
   $('enable-label').textContent =
-    enabledState === null ? 'Unknown' : enabledState ? 'Enabled' : 'Disabled';
+    enabledState === null ? 'Unknown'
+      : `${cmd ? 'Commanded ' : ''}${enabledState ? 'on' : 'off'}`;
+  // Green only for a value that was read; a commanded one stays neutral.
   setStatus('sc-enable',
-    enabledState ? 'ok' : enabledState === null ? 'warn' : '',
-    enabledState === null ? '?' : enabledState ? 'on' : 'off');
+    enabledState === null ? 'warn' : enabledState && enabledRead ? 'ok' : '',
+    enabledState === null ? '?'
+      : `${enabledState ? 'on' : 'off'}${cmd ? ' (cmd)' : ''}`);
 }
 
 // ---- Auto / Manual mode --------------------------------------------------
@@ -1163,6 +1207,7 @@ async function boot() {
 
   await loadToolFrame();
   await loadMode();
+  await loadEnable();
 
   stream.connect();
   events.onEvent = onGatewayEvent;
@@ -1190,6 +1235,9 @@ function onGatewayEvent(e) {
         'err');
     return;
   }
+  // Somebody (this console or another client) switched arm power, or a stop
+  // or fault happened: ask the gateway again what it last commanded.
+  if (kind === 'audit.robot.enable') { loadEnable(); return; }
   if (kind === 'fault.latched') {
     toast(`Fault ${e.main}/${e.sub} latched`, 'err');
     log(`fault latched ${e.main}/${e.sub}`, 'err');
