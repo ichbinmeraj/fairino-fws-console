@@ -5,7 +5,7 @@
 // gateway's own answers and never guesses. A state that cannot be read is
 // shown as unknown, and Stop works without control, for anybody.
 
-import { confirmGateway } from './ui.js';
+import { block, confirmGateway } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -105,10 +105,18 @@ export function sanderCard(host, api, log, toast) {
     if (ext && ext.state !== 'unmapped' && ext.running !== true) {
       why.push('Dust extraction is not proven running. Start is refused.');
     }
+    // Start follows what the gateway will answer: it refuses while the feed
+    // is down, while the sander reports a fault, and without extraction.
+    const extOff = ext && ext.state !== 'unmapped' && ext.running !== true;
+    // A running sander is not blocked: Start then sets a new speed.
+    const blockedNow = block($('#sd-on'),
+      live && !live.fresh ? "The sander's status feed is not answering."
+        : live && live.error_flags ? 'The sander reports a fault.'
+          : extOff ? 'Dust extraction is not proven running.' : '');
     $('#sd-sub').textContent = bits.join(' · ');
     $('#sd-why').innerHTML = why.map((w) =>
       `<div style="margin-top:6px">${esc(w)}</div>`).join('');
-    document.dispatchEvent(new CustomEvent('fws-sync'));
+    if (blockedNow) document.dispatchEvent(new CustomEvent('fws-sync'));
   };
 
   const refresh = async () => {

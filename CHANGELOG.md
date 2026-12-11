@@ -13,6 +13,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- Buttons follow the live state instead of switching on whenever control is
+  held: Run needs a loaded program and nothing running, Pause a running
+  program, Resume a paused one, and the sander's Start is off while its
+  status feed is down, it reports a fault, or dust extraction is not proven.
+  Each says why in its tooltip. Stop buttons are never blocked.
+- Deleting an uploaded program asks first.
+- The Programs tab no longer reads the controller's file list again after
+  run, pause, resume and stop.
+- The Audit tab shows the date with the time.
 - The jog pad is no longer squeezed to a sliver when the sander card is
   shown. The column beside the 3D view now scrolls as one piece and no card
   in it shrinks; the sander card is shorter.
