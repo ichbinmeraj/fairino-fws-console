@@ -602,6 +602,15 @@ class TestOperateColumn:
         side = re.search(r"\.side-zone \{[^}]*\}", css).group(0)
         assert "overflow-y: auto" in side
         assert ".side-zone > .panel { flex: none; }" in css
+class TestSmallThings:
+    def test_an_input_without_a_type_is_styled_like_a_text_field(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert "input:not([type])," in css
+
+    def test_messages_do_not_cover_take_control_on_operate(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert ('body:has(section[data-tab="operate"]:not([hidden])) #toasts'
+                in css)
 class TestStopsAreNeverGated:
     """The gateway's stop routes need no control lease and no key. A console
     that greys Stop out until someone takes control hides the one button
@@ -673,3 +682,19 @@ class TestButtonsFollowLiveState:
         panels = (self.js / "panels.js").read_text()
         i = panels.index("querySelectorAll('[data-del]')")
         assert "confirmGateway(" in panels[i:i + 500]
+class TestOperateColumn:
+    """The column beside the 3D view: Master, the sander card, the jog pad."""
+
+    def test_a_card_that_appears_later_cannot_squeeze_the_jog_pad_shut(self):
+        """The jog panel used to be the one shrinkable card in the column
+        (flex:1; min-height:0), so the sander card collapsed it to a sliver
+        on a laptop screen. The column scrolls; no card in it shrinks."""
+        import re
+        html = (WEB / "index.html").read_text()
+        css = (WEB / "css" / "app.css").read_text()
+        jog = re.search(r'<div class="panel jog-panel"[^>]*>', html)
+        assert jog, "the jog panel lost its class"
+        assert "min-height:0" not in jog.group(0).replace(" ", "")
+        side = re.search(r"\.side-zone \{[^}]*\}", css).group(0)
+        assert "overflow-y: auto" in side
+        assert ".side-zone > .panel { flex: none; }" in css
