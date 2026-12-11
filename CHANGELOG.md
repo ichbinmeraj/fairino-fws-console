@@ -13,6 +13,9 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- The console stuck at "connecting…": a merge-conflict marker was left in
+  `js/sander.js`, so the page's script did not load. Removed; a test and a CI
+  step now check that no marker is shipped and that every module parses.
 - Buttons follow the live state instead of switching on whenever control is
   held: Run needs a loaded program and nothing running, Pause a running
   program, Resume a paused one, and the sander's Start is off while its

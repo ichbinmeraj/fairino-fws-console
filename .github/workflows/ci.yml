@@ -76,6 +76,19 @@ jobs:
           fi
           echo "OK: assets are self-contained"
 
+      - name: Every module parses
+        # One module that does not parse stops the whole page at
+        # "connecting…". Python tests cannot see that; node can.
+        run: |
+          fail=0
+          for f in fws_console/web/js/*.js; do
+            cp "$f" "$RUNNER_TEMP/check.mjs"
+            if ! node --check "$RUNNER_TEMP/check.mjs"; then
+              echo "::error file=$f::does not parse"; fail=1
+            fi
+          done
+          exit $fail
+
       - name: No native blocking dialogs
         # window.confirm/prompt/alert block the loop and are browser-
         # suppressible — which would silently disable a robot confirmation.
