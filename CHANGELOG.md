@@ -16,6 +16,16 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 - The jog pad is no longer squeezed to a sliver when the sander card is
   shown. The column beside the 3D view now scrolls as one piece and no card
   in it shrinks; the sander card is shorter.
+- **Stop works without control.** The header Stop button and Esc were
+  disabled until someone took control, and the Programs tab's Stop too,
+  although the gateway's stop routes need no control and no key. They now
+  always work (except on a read-only gateway, which refuses every command).
+- The header Stop now reads the gateway's answer: it says so when part of
+  the stop failed, when fresh telemetry has not confirmed standstill, and
+  when the request did not get through.
+- A robot frame older than 0.5 s is no longer shown as live. The gateway
+  repeats its last frame at 10 Hz with its age; the console now shows
+  "robot data old", dims the values and covers the 3D view.
 - A control lease that ran out because the page was hidden, frozen or behind
   a locked screen now says so, with how long the page was not running, and
   the lease is checked the moment the page is visible again. Control is not
