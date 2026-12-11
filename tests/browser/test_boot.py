@@ -27,11 +27,13 @@ def _free_port() -> int:
 
 
 @pytest.fixture(scope="module")
-def gateway():
+def gateway(tmp_path_factory):
     port = _free_port()
+    # In a scratch directory: the gateway writes its data files where it runs.
     proc = subprocess.Popen(
         [sys.executable, "-m", "fws_console.cli", "--simulator",
          "--port", str(port)],
+        cwd=tmp_path_factory.mktemp("gateway"),
         stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     url = f"http://127.0.0.1:{port}"
     try:

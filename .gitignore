@@ -19,3 +19,8 @@ poses.json
 recordings/
 files.json
 programs.json
+
+# data files a locally run gateway leaves behind
+records.sqlite3*
+telemetry_trust.json
+/*.png
