@@ -26,6 +26,14 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 - A robot frame older than 0.5 s is no longer shown as live. The gateway
   repeats its last frame at 10 Hz with its age; the console now shows
   "robot data old", dims the values and covers the 3D view.
+- Text fields written without a `type` (point name, program name, sequence
+  name and others) now look like the other fields instead of the browser's
+  grey box.
+- Messages no longer cover the Master card on the Operate tab, where the
+  "control lost" message sat on the Take control button it asks for.
+- A jog the controller refuses with a bare error code now also says when
+  arm power is not known to be on, and the note stays for 8 s.
+- On a phone the 3D view's toolbar wraps instead of running off the screen.
 - A control lease that ran out because the page was hidden, frozen or behind
   a locked screen now says so, with how long the page was not running, and
   the lease is checked the moment the page is visible again. Control is not

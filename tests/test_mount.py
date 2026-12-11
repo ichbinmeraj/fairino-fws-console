@@ -639,3 +639,12 @@ class TestStaleFrames:
         assert "f.age_s > MAX_FRAME_AGE_S" in stream
         assert "return 'robot-stale'" in stream
         assert "'robot-stale'" in (WEB / "js" / "main.js").read_text()
+class TestSmallThings:
+    def test_an_input_without_a_type_is_styled_like_a_text_field(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert "input:not([type])," in css
+
+    def test_messages_do_not_cover_take_control_on_operate(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert ('body:has(section[data-tab="operate"]:not([hidden])) #toasts'
+                in css)
