@@ -584,3 +584,14 @@ class TestZones:
         html = (WEB / "index.html").read_text()
         assert 'id="zones-drawer"' in html and 'id="btn-zones"' in html
         assert 'id="zones-chip"' in html
+
+
+class TestSmallThings:
+    def test_an_input_without_a_type_is_styled_like_a_text_field(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert "input:not([type])," in css
+
+    def test_messages_do_not_cover_take_control_on_operate(self):
+        css = (WEB / "css" / "app.css").read_text()
+        assert ('body:has(section[data-tab="operate"]:not([hidden])) #toasts'
+                in css)

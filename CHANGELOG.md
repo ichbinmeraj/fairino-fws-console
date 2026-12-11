@@ -13,6 +13,14 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- Text fields written without a `type` (point name, program name, sequence
+  name and others) now look like the other fields instead of the browser's
+  grey box.
+- Messages no longer cover the Master card on the Operate tab, where the
+  "control lost" message sat on the Take control button it asks for.
+- A jog the controller refuses with a bare error code now also says when
+  arm power is not known to be on, and the note stays for 8 s.
+- On a phone the 3D view's toolbar wraps instead of running off the screen.
 - A control lease that ran out because the page was hidden, frozen or behind
   a locked screen now says so, with how long the page was not running, and
   the lease is checked the moment the page is visible again. Control is not
