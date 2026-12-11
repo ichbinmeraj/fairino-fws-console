@@ -6,6 +6,14 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added
+- **Hand-guide card** at the top of the Teach tab (`js/handguide.js`): one
+  Start button, a Stop button that works without control, the controller's
+  own state, how long the session has run and for whom, the reasons entering
+  is blocked, the payload warning, why the last session ended, and a Record
+  point button that can append the point to a waypoint sequence. Replaces the
+  experimental drag-teach block. Needs a gateway with `/api/v1/handguide`.
+
 ### Changed
 - **Named inputs and outputs** on the I/O tab now read and edit the gateway's
   one signal map (`/api/v1/io/signals`) and switch outputs with
