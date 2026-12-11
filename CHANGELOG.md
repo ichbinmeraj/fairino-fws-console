@@ -13,6 +13,14 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- Text fields written without a `type` (point name, program name, sequence
+  name and others) now look like the other fields instead of the browser's
+  grey box.
+- Messages no longer cover the Master card on the Operate tab, where the
+  "control lost" message sat on the Take control button it asks for.
+- A jog the controller refuses with a bare error code now also says when
+  arm power is not known to be on, and the note stays for 8 s.
+- On a phone the 3D view's toolbar wraps instead of running off the screen.
 - **Stop works without control.** The header Stop button and Esc were
   disabled until someone took control, and the Programs tab's Stop too,
   although the gateway's stop routes need no control and no key. They now
