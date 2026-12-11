@@ -13,6 +13,9 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- The jog pad is no longer squeezed to a sliver when the sander card is
+  shown. The column beside the 3D view now scrolls as one piece and no card
+  in it shrinks; the sander card is shorter.
 - A control lease that ran out because the page was hidden, frozen or behind
   a locked screen now says so, with how long the page was not running, and
   the lease is checked the moment the page is visible again. Control is not
