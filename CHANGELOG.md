@@ -19,6 +19,11 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   taken back automatically.
 
 ### Added
+- **Sander card** on the Operate tab, above the jog pad (`js/sander.js`):
+  speed, Start with a confirmation, a Stop button that works without
+  control, and the sander's own live state (running or stopped, speed,
+  temperature, faults). Shown only when the gateway has a sander set up.
+  Needs a gateway with `/api/v1/sanding/sander`.
 - **Hand-guide card** at the top of the Teach tab (`js/handguide.js`): one
   Start button, a Stop button that works without control, the controller's
   own state, how long the session has run and for whom, the reasons entering
