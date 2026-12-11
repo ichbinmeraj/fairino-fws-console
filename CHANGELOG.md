@@ -6,6 +6,13 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Changed
+- **Named inputs and outputs** on the I/O tab now read and edit the gateway's
+  one signal map (`/api/v1/io/signals`) and switch outputs with
+  `PUT /api/v1/signals/{name}`. The card shows Modbus signals too, can remove
+  a name, and shows a value as unknown unless the gateway trusts it. Needs a
+  gateway without `/api/v1/io/map`.
+
 ### Added
 - **Teach → Waypoint sequences**: build an ordered list over the taught
   points (moves, arcs, waits, input waits, outputs, repeat blocks, counters,
