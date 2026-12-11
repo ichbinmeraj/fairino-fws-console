@@ -595,3 +595,56 @@ class TestSmallThings:
         css = (WEB / "css" / "app.css").read_text()
         assert ('body:has(section[data-tab="operate"]:not([hidden])) #toasts'
                 in css)
+class TestStopsAreNeverGated:
+    """The gateway's stop routes need no control lease and no key. A console
+    that greys Stop out until someone takes control hides the one button
+    that must always work."""
+
+    js = WEB / "js"
+
+    def test_the_header_stop_and_esc_do_not_wait_for_control(self):
+        main = (self.js / "main.js").read_text()
+        assert "$('btn-stop').disabled = readOnly;" in main
+        assert "take control to stop" not in main
+        i = main.index("if (e.key === 'Escape')")
+        esc = main[i:main.index("if (typing || e.metaKey", i)]
+        assert "doStop(" in esc and "lease.held" not in esc
+
+    def test_the_stop_answer_is_read_not_assumed(self):
+        main = (self.js / "main.js").read_text()
+        i = main.index("async function doStop(")
+        body = main[i:i + 1600]
+        assert "r.failed" in body and "r.confirmed !== true" in body
+        assert "E-stop" in body
+
+    def test_the_program_stop_is_not_gated_by_control(self):
+        import re
+        panels = (self.js / "panels.js").read_text()
+        tag = re.search(r'<button[^>]*id="ex-stop"[^>]*>', panels).group(0)
+        assert "data-cmd" not in tag
+
+
+class TestStaleFrames:
+    def test_an_old_robot_frame_is_not_shown_as_live(self):
+        """The gateway repeats its last frame at 10 Hz and says how old it
+        is (age_s). Arrival alone must not count as live."""
+        stream = (WEB / "js" / "stream.js").read_text()
+        assert "f.age_s > MAX_FRAME_AGE_S" in stream
+        assert "return 'robot-stale'" in stream
+        assert "'robot-stale'" in (WEB / "js" / "main.js").read_text()
+class TestOperateColumn:
+    """The column beside the 3D view: Master, the sander card, the jog pad."""
+
+    def test_a_card_that_appears_later_cannot_squeeze_the_jog_pad_shut(self):
+        """The jog panel used to be the one shrinkable card in the column
+        (flex:1; min-height:0), so the sander card collapsed it to a sliver
+        on a laptop screen. The column scrolls; no card in it shrinks."""
+        import re
+        html = (WEB / "index.html").read_text()
+        css = (WEB / "css" / "app.css").read_text()
+        jog = re.search(r'<div class="panel jog-panel"[^>]*>', html)
+        assert jog, "the jog panel lost its class"
+        assert "min-height:0" not in jog.group(0).replace(" ", "")
+        side = re.search(r"\.side-zone \{[^}]*\}", css).group(0)
+        assert "overflow-y: auto" in side
+        assert ".side-zone > .panel { flex: none; }" in css
