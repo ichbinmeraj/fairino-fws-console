@@ -51,7 +51,7 @@ ssh -L 8000:localhost:8000 user@<gateway-host>
 
 | Panel | What it binds to |
 |---|---|
-| **Operate** | 10 Hz WebSocket telemetry, 3D arm view, joint/Cartesian jog, per-joint limit headroom |
+| **Operate** | 10 Hz WebSocket telemetry, 3D arm view, joint/Cartesian jog, per-joint limit headroom, and the **Zones** drawer: tables, columns and walls the gateway keeps the arm out of, drawn on the stage with live clearance |
 | **Faults** | live fault state, searchable error-code table with the gateway's own caveat about firmware versions |
 | **Programs** | the programs already on the controller — list and download each — plus upload with md5 verification, load, select, validate against the controller's own Lua compiler, run/pause/resume/stop |
 | **I/O** | digital, tool digital and analog, read on demand |
@@ -68,6 +68,7 @@ all of them.
 |---|---|
 | **Develop** | the whole edit → compile → run → watch loop in one view: the controller's program directory, a Lua editor (syntax highlighting, line numbers, Ctrl+S saves to the controller with md5 verification), compile-check, load, run/stop with the gateway's confirm flow, and a live strip — joints, TCP, force, fault — beside the code |
 | **Teach** | capture live poses into a point store, generate literal-pose programs the gateway can pre-flight, read the controller's own taught points, move point tables whole, define tool and work object frames with current-TCP capture, and an honestly-labelled experimental drag-teach |
+| **Setup** | guided tool-point teaching (touch one pointer from four directions, see the fit after every point), tool direction, three-point work frames and payload from a parts list; everything is solved and stored by the gateway's cell model, and writing an entry to the controller is a separate, confirmed step that reports whether it could be read back |
 | **Config** | robot state, velocity, flange pose, tool and work frames, active frames, joint torques, gripper, payload, global speed, motion queue, IK pre-flight, point tables |
 | **Commands** | the 594-command wire registry — filter by danger class and kind, read each command's wire arguments, arity, evidence basis and hazards, and invoke it with the policy matrix beside you |
 | **Lua** | the 282-function controller catalogue, manual sections, the RPC↔Lua bridge, the argument-order conflicts, what this firmware is missing, and a box that compiles a snippet on the controller itself |
