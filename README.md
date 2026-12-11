@@ -51,7 +51,7 @@ ssh -L 8000:localhost:8000 user@<gateway-host>
 
 | Panel | What it binds to |
 |---|---|
-| **Operate** | 10 Hz WebSocket telemetry, 3D arm view, joint/Cartesian jog, per-joint limit headroom |
+| **Operate** | 10 Hz WebSocket telemetry, 3D arm view, joint/Cartesian jog, per-joint limit headroom, and the **Zones** drawer: tables, columns and walls the gateway keeps the arm out of, drawn on the stage with live clearance |
 | **Faults** | live fault state, searchable error-code table with the gateway's own caveat about firmware versions |
 | **Programs** | the programs already on the controller — list and download each — plus upload with md5 verification, load, select, validate against the controller's own Lua compiler, run/pause/resume/stop |
 | **I/O** | digital, tool digital and analog, read on demand |
