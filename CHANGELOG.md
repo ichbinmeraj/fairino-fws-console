@@ -34,6 +34,45 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ### Added
 
+- **A Setup tab: tool point, work frame and payload, taught at the cell.**
+  Three guided cards in the order they depend on each other. Payload: list
+  the parts bolted to the flange and the gateway adds them up and checks the
+  total against the arm. Tool point: touch one fixed pointer from four or
+  more directions, pressing Capture each time; the fit, the per-point misfit
+  and plain advice ("re-touch point 3") update after every point, and an
+  optional pair of straight moves teaches the tool's direction. Work frame:
+  three touches with a saved tool.
+
+  The panel never moves the arm and never does the arithmetic: Capture asks
+  the gateway where the flange is (the gateway refuses a moving arm), and
+  every number shown is the gateway's own answer from
+  `/api/v1/setup/*/solve`. "Capture while jogging" pins the next Capture
+  button over the Operate tab, so teaching is not a tab switch per point.
+  Points in progress survive a reload (sessionStorage); saved data lives only
+  in the gateway's cell model (`/api/v1/cell`).
+
+  Saving is not writing to the robot. Each saved entry has its own **Write to
+  robot** button, behind a dialog that states what will change and collects a
+  reason. The result is shown as it is: read back, read back and different,
+  or not readable on this firmware. The top card puts the controller's active
+  tool, frame and payload next to the cell model and flags drift. Needs a
+  gateway with the setup routes; an older one gets a plain notice instead of
+  three broken wizards.
+
+- **Zones on the 3D stage.** A **Zones** button opens a drawer over the
+  stage for the cell's tables, columns, walls and floor (and a box to stay
+  inside). Zones are the gateway's data (`/api/v1/zones`); the console draws
+  them over the arm, shows the live clearance to each and the link that is
+  closest, turns a zone red while the arm is inside it, and edits them with
+  numbers or by jogging the TCP to a centre, a surface or two opposite
+  corners. Changing, switching off or deleting a zone asks for a reason,
+  which the gateway records. **Show body** draws the capsules the gateway
+  checks with, so an estimated body can be compared with the real arm. The
+  drawer states that this is the gateway's operational check and not a
+  safety function, names the controller-side layer, and says so when zones
+  are drawn but not enforced. A refused jog shows the gateway's own reason.
+- **A measured FR20 model** and a primitive body for it.
+
 - **An AUTO / MANUAL mode toggle on the Operate panel.** The controller
   silently ignores program starts while it is in manual mode — nothing
   fails, nothing runs — so the mode has to be visible before the Run button
