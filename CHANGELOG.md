@@ -6,6 +6,18 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Security
+- The API key is no longer put in the WebSocket URL (`/ws/state?key=...`,
+  `/ws/events?key=...`), where every access log on the way recorded it. It is
+  sent as WebSocket subprotocols instead. Needs a gateway that accepts them.
+  **Replace any key that was used with an earlier console.**
+
+### Fixed
+- A control lease that ran out because the page was hidden, frozen or behind
+  a locked screen now says so, with how long the page was not running, and
+  the lease is checked the moment the page is visible again. Control is not
+  taken back automatically.
+
 ### Added
 - **Hand-guide card** at the top of the Teach tab (`js/handguide.js`): one
   Start button, a Stop button that works without control, the controller's
