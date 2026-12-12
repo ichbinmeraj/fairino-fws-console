@@ -13,6 +13,11 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   **Replace any key that was used with an earlier console.**
 
 ### Fixed
+- The 3D view drew no tool: with the arm's body shown, only a dashed line
+  marked the TCP. The active tool is now drawn as a body from the flange to
+  the TCP, built from the tool frame's offset, and it follows a change of
+  tool or offset. The length and direction are the controller's; the widths
+  are a stand-in, not a measured tool.
 - The console stuck at "connecting…": a merge-conflict marker was left in
   `js/sander.js`, so the page's script did not load. Removed; a test and a CI
   step now check that no marker is shipped and that every module parses.
