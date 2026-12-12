@@ -12,6 +12,12 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   sent as WebSocket subprotocols instead. Needs a gateway that accepts them.
   **Replace any key that was used with an earlier console.**
 
+### Changed
+- CI opens the console in a real browser against the simulator
+  (`tests/browser`) and fails on a script error, a page that stays at
+  "connecting…", or a link that never goes live. Skipped locally when
+  Playwright is not installed.
+
 ### Fixed
 - The 3D view drew no tool: with the arm's body shown, only a dashed line
   marked the TCP. The active tool is now drawn as a body from the flange to

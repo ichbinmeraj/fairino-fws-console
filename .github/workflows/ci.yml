@@ -41,6 +41,22 @@ jobs:
             exit 1
           }
 
+  browser:
+    name: the page starts in a real browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --pre -e ".[dev]" playwright
+      - run: python -m playwright install --with-deps chromium
+      # Opens the console against the simulator and fails on any script
+      # error, a page that never leaves "connecting…", or a link that never
+      # goes live. Test-only tooling: nothing here ships in the wheel.
+      - run: pytest -q -p no:cacheprovider tests/browser
+
   lint:
     runs-on: ubuntu-latest
     steps:
