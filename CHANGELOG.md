@@ -12,6 +12,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   sent as WebSocket subprotocols instead. Needs a gateway that accepts them.
   **Replace any key that was used with an earlier console.**
 
+### Added
+- **Record and replay a hand-guided path** (Teach tab, under Hand-guide).
+  Record by hand starts hand-guiding and has the controller record the path
+  until Stop recording. Play replays the controller's recording from its
+  start, after the gateway's own checks and confirmation. Preview in 3D
+  shows the gateway's copy as a ghost; Go to start uses the existing go-to
+  move. Needs a gateway with `/api/v1/handguide/recordings`; on an older
+  one the card says so. Not yet tried on a real arm.
+
 ### Fixed
 - The 3D view drew no tool: with the arm's body shown, only a dashed line
   marked the TCP. The active tool is now drawn as a body from the flange to
