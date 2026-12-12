@@ -22,6 +22,10 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   one the card says so. Not yet tried on a real arm.
 
 ### Fixed
+- Play on a recorded hand-guided path looked dead when the gateway refused
+  it: the reason was only a passing message. The card now lists what is in
+  the way before Play is pressed (go-to off, not AUTO, hand-guiding on, arm
+  not at the start), with a button to switch go-to on.
 - The 3D view drew no tool: with the arm's body shown, only a dashed line
   marked the TCP. The active tool is now drawn as a body from the flange to
   the TCP, built from the tool frame's offset, and it follows a change of
