@@ -900,3 +900,33 @@ class TestAReplayThePanelCannotStop:
         src = (self.js / "pathrecord.js").read_text()
         assert "Stop always works" not in src
         assert "Stop is in the header" not in src
+
+    def _speed_line(self, tmp_path, args):
+        import json
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if not node:
+            pytest.skip("node is not installed")
+        for name in ("pathrecord", "handguide", "ui", "api"):
+            shutil.copy(self.js / f"{name}.js", tmp_path / f"{name}.js")
+        (tmp_path / "package.json").write_text('{"type": "module"}')
+        (tmp_path / "run.js").write_text(
+            "globalThis.document = { addEventListener() {} };\n"
+            "const { speedLine } = await import('./pathrecord.js');\n"
+            f"console.log(JSON.stringify(speedLine(...{json.dumps(args)})));\n")
+        return json.loads(subprocess.run(
+            [node, "run.js"], cwd=tmp_path, check=True,
+            capture_output=True, text=True).stdout)
+
+    def test_an_unknown_global_speed_is_said(self, tmp_path):
+        out = self._speed_line(tmp_path, [{"known": False}, 25, 20.8])
+        assert "unknown" in out and "Set it before Play" in out
+
+    def test_the_card_does_the_multiplication(self, tmp_path):
+        """25% of a 5% global speed took 22 minutes on the FR20."""
+        out = self._speed_line(tmp_path, [
+            {"known": True, "percent": 5, "age_s": 3600}, 25, 20.8])
+        assert "1.25% of the recorded speed" in out
+        assert "27:44" in out

@@ -60,6 +60,29 @@ export function replayBanner(r) {
       <span class="small">${esc(text)}</span></div>`;
 }
 
+/** What the card says about the global speed and the replay it gives.
+ * MEASURED on the FR20: Play's percentage multiplies the global speed, and
+ * the gateway only knows the value last set through it. */
+export function speedLine(gs, playPct, durationS) {
+  if (!gs || !gs.known) {
+    return 'not set from here yet, so unknown. Set it before Play: the '
+      + 'replay percentage multiplies it.';
+  }
+  const age = gs.age_s == null ? '' : gs.age_s < 120
+    ? `${Math.round(gs.age_s)} s ago` : gs.age_s < 7200
+      ? `${Math.round(gs.age_s / 60)} min ago`
+      : `${Math.round(gs.age_s / 3600)} h ago`;
+  let out = `last set from here: ${gs.percent}% (${age}); the pendant can `
+    + 'have changed it.';
+  if (playPct && durationS) {
+    const eff = playPct * gs.percent / 100;
+    const took = durationS * 100 / playPct * 100 / gs.percent;
+    out += ` Play at ${playPct}% moves the arm at ${+eff.toFixed(2)}% of the `
+      + `recorded speed and takes about ${clock(took)}.`;
+  }
+  return out;
+}
+
 export function playBlockers(policy, guide, now) {
   const out = [];
   if (policy && policy.goto_enabled === false) {
@@ -115,6 +138,13 @@ export function pathRecordCard(host, api, log, toast,
         </select></label>
       <button class="btn btn-primary" id="pr-play" data-cmd="1">Play</button>
       <button class="btn btn-sm btn-ghost" id="pr-del" data-cmd="1">delete</button>
+    </div>
+    <div class="field-row" style="align-items:center;margin-top:8px">
+      <label class="small dim">robot global speed %
+        <input id="pr-gs" class="mono" type="number" min="1" max="100"
+               step="1" style="width:70px"></label>
+      <button class="btn btn-sm" id="pr-gs-set" data-cmd="1">Set</button>
+      <span class="small dim" id="pr-gs-now"></span>
     </div>
     <div id="pr-replaying" style="margin-top:8px"></div>
     <div class="small dim" id="pr-now" style="margin-top:8px"></div>
@@ -177,7 +207,22 @@ export function pathRecordCard(host, api, log, toast,
     if (changed) sync();
   };
 
+  let globalSpeed = null;
+  const paintSpeed = () => {
+    $('#pr-gs-now').textContent = speedLine(globalSpeed,
+      Number($('#pr-speed').value) || 25, picked && picked.duration_s);
+  };
+  const loadSpeed = async () => {
+    try { globalSpeed = await api.get('/api/v1/robot/speed'); }
+    catch { globalSpeed = null; }       // an older gateway has no such read
+    const box = $('#pr-gs');
+    if (globalSpeed && globalSpeed.known && document.activeElement !== box
+        && !box.value) box.value = globalSpeed.percent;
+    paintSpeed();
+  };
+
   const loadGates = async () => {
+    await loadSpeed();
     try { policy = await api.get('/api/v1/workflow/policy'); }
     catch { policy = null; }
     try { guideState = await api.get('/api/v1/handguide'); }
@@ -315,6 +360,21 @@ export function pathRecordCard(host, api, log, toast,
     if (!picked || !goToStart) return;
     await goToStart(picked.start_pose, 5);
     setTimeout(loadPicked, 1500);
+  };
+
+  $('#pr-speed').onchange = paintSpeed;
+  $('#pr-gs-set').onclick = async () => {
+    const pct = Math.round(Number($('#pr-gs').value));
+    if (!(pct >= 1 && pct <= 100)) {
+      toast('Global speed is a number from 1 to 100.', 'err'); return;
+    }
+    try {
+      await api.put('/api/v1/robot/speed', { percent: pct });
+      log(`global speed set to ${pct}%`, 'warn');
+      toast(`Global speed is now ${pct}%. It applies to every motion, not `
+        + 'only to Play.', 'warn');
+    } catch (e) { toast(say(e), 'err'); log(`speed: ${say(e)}`, 'err'); }
+    await loadSpeed();
   };
 
   $('#pr-play').onclick = async () => {

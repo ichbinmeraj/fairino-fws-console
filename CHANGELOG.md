@@ -6,6 +6,12 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (the global speed on the path card)
+- Measured on the FR20: Play's percentage multiplies the robot's global
+  speed. 25% of 5% made a 20.8 s path take 22 minutes. The card now shows
+  the global speed last set through the gateway with its age, lets it be
+  set, and says the resulting speed and duration before Play.
+
 ### Fixed (a replay the panel cannot stop)
 - Measured on the FR20: the controller answered no command, stops
   included, while a replay ran. The path card said "The header Stop always
