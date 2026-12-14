@@ -6,6 +6,24 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (the global speed on the path card)
+- Measured on the FR20: Play's percentage multiplies the robot's global
+  speed. 25% of 5% made a 20.8 s path take 22 minutes. The card now shows
+  the global speed last set through the gateway with its age, lets it be
+  set, and says the resulting speed and duration before Play.
+
+### Fixed (reads of tool inputs that do not exist)
+- The I/O panel read tool digital inputs 0 to 3; the flange has 0 and 1.
+  Observed on the FR20, one coincidence and not proof: a read of index 3
+  answered error 75 in the second the controller raised a 7/7 fault.
+
+### Fixed (a replay the panel cannot stop)
+- Measured on the FR20: in one very slow replay the controller answered no
+  command, stops included, until it ended. The path card said "The header
+  Stop always works". It now says to count on the E-stop or the pendant,
+  and shows a banner for as long as the gateway follows one, in red when
+  the controller is not answering or a sent stop has not ended it.
+
 ### Security
 - The API key is no longer put in the WebSocket URL (`/ws/state?key=...`,
   `/ws/events?key=...`), where every access log on the way recorded it. It is
