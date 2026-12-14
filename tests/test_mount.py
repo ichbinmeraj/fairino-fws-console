@@ -930,3 +930,10 @@ class TestAReplayThePanelCannotStop:
             {"known": True, "percent": 5, "age_s": 3600}, 25, 20.8])
         assert "1.25% of the recorded speed" in out
         assert "27:44" in out
+
+
+class TestToolInputsThatExist:
+    def test_the_io_panel_reads_two_tool_inputs_not_four(self):
+        src = (WEB / "js" / "panels.js").read_text()
+        assert "'tool_digital_in', 'TDI', 2," in src
+        assert "'tool_digital_in', 'TDI', 4," not in src

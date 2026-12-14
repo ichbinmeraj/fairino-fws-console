@@ -12,10 +12,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   the global speed last set through the gateway with its age, lets it be
   set, and says the resulting speed and duration before Play.
 
+### Fixed (reads of tool inputs that do not exist)
+- The I/O panel read tool digital inputs 0 to 3; the flange has 0 and 1.
+  Observed on the FR20, one coincidence and not proof: a read of index 3
+  answered error 75 in the second the controller raised a 7/7 fault.
+
 ### Fixed (a replay the panel cannot stop)
-- Measured on the FR20: the controller answered no command, stops
-  included, while a replay ran. The path card said "The header Stop always
-  works". It now says that only the E-stop or the pendant stops a replay,
+- Measured on the FR20: in one very slow replay the controller answered no
+  command, stops included, until it ended. The path card said "The header
+  Stop always works". It now says to count on the E-stop or the pendant,
   and shows a banner for as long as the gateway follows one, in red when
   the controller is not answering or a sent stop has not ended it.
 
