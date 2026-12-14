@@ -850,3 +850,53 @@ class TestPlaySaysWhatIsInTheWay:
         shown = card[i:card.index("const loadGates", i)]
         assert "block($('#pr-play')" not in shown
         assert 'id="pr-goto-on" data-cmd="1"' in shown
+
+
+class TestAReplayThePanelCannotStop:
+    """Measured on the FR20 (2026-12-14): the controller answered no
+    command, stops included, for the 22 minutes a replay ran. The card must
+    never say that Stop works during a replay."""
+
+    js = WEB / "js"
+
+    def _banner(self, tmp_path, arg):
+        import json
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if not node:
+            pytest.skip("node is not installed")
+        for name in ("pathrecord", "handguide", "ui", "api"):
+            shutil.copy(self.js / f"{name}.js", tmp_path / f"{name}.js")
+        (tmp_path / "package.json").write_text('{"type": "module"}')
+        (tmp_path / "run.js").write_text(
+            "globalThis.document = { addEventListener() {} };\n"
+            "const { replayBanner } = await import('./pathrecord.js');\n"
+            f"console.log(JSON.stringify(replayBanner({json.dumps(arg)})));\n")
+        return json.loads(subprocess.run(
+            [node, "run.js"], cwd=tmp_path, check=True,
+            capture_output=True, text=True).stdout)
+
+    def test_no_replay_no_banner(self, tmp_path):
+        assert self._banner(tmp_path, None) == ""
+
+    def test_a_running_replay_points_at_the_estop(self, tmp_path):
+        out = self._banner(tmp_path, {
+            "name": "testtt", "for_s": 65, "controller_answers": None,
+            "stop_asked": False})
+        assert "REPLAYING testtt" in out
+        assert "E-stop or the pendant" in out
+        assert "banner warn" in out
+
+    def test_a_silent_controller_is_said_plainly(self, tmp_path):
+        out = self._banner(tmp_path, {
+            "name": "testtt", "for_s": 300, "controller_answers": False,
+            "stop_asked": True})
+        assert "NOT answering" in out and "banner danger" in out
+        assert "has not been seen to end" in out
+
+    def test_the_card_does_not_promise_a_stop(self):
+        src = (self.js / "pathrecord.js").read_text()
+        assert "Stop always works" not in src
+        assert "Stop is in the header" not in src

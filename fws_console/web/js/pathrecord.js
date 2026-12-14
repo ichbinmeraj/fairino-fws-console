@@ -42,6 +42,24 @@ export function previewPoints(samples, max = 60) {
  * {code, message}. An answer that is missing is not reported as a blocker:
  * the gateway still decides when Play is pressed.
  */
+/** The banner shown while the gateway follows a replay. Measured on the
+ * FR20: the controller answered no command, stops included, until the
+ * replay ended. So this never says that Stop works. */
+export function replayBanner(r) {
+  if (!r) return '';
+  const silent = r.controller_answers === false;
+  const text = `REPLAYING ${r.name} for ${clock(r.for_s)}. `
+    + (silent ? 'The controller is NOT answering commands: Stop from this '
+      + 'panel does not reach it. ' : 'Stop from this panel may not reach '
+      + 'the controller. ')
+    + 'Use the E-stop or the pendant to stop the arm.'
+    + (r.stop_asked ? ' A stop was sent and the program has not been seen '
+      + 'to end.' : '');
+  return `<div class="banner ${silent || r.stop_asked ? 'danger' : 'warn'}">
+      <svg viewBox="0 0 17 17"><use href="#i-fault"/></svg>
+      <span class="small">${esc(text)}</span></div>`;
+}
+
 export function playBlockers(policy, guide, now) {
   const out = [];
   if (policy && policy.goto_enabled === false) {
@@ -98,6 +116,7 @@ export function pathRecordCard(host, api, log, toast,
       <button class="btn btn-primary" id="pr-play" data-cmd="1">Play</button>
       <button class="btn btn-sm btn-ghost" id="pr-del" data-cmd="1">delete</button>
     </div>
+    <div id="pr-replaying" style="margin-top:8px"></div>
     <div class="small dim" id="pr-now" style="margin-top:8px"></div>
     <div id="pr-why" style="margin-top:8px"></div>
     <div class="small faint" style="margin-top:8px">Record by hand makes the
@@ -105,8 +124,9 @@ export function pathRecordCard(host, api, log, toast,
       runs the controller's recording by itself from the start of the path;
       it needs AUTO mode, go-to switched on, and the arm at the start. The
       preview and the checks use the gateway's copy, which is coarser than
-      the recording. The header Stop always works. This is not a safety
-      function: keep the E-stop within reach.</div>`;
+      the recording. Play multiplies the robot's global speed. While a
+      replay runs the controller may not answer Stop from this panel: only
+      the E-stop or the pendant stops it.</div>`;
   const $ = (s) => host.querySelector(s);
   let state = null;
   let picked = null;       // the selected path, with samples and `now`
@@ -190,6 +210,7 @@ export function pathRecordCard(host, api, log, toast,
         ? `last: ${l.name}, ended because ${l.stopped_because}`
           + (l.ok ? '' : ` (controller: ${l.controller_stop})`) : '';
     }
+    $('#pr-replaying').innerHTML = replayBanner(s.replaying);
     $('#pr-rec').hidden = !!rec;
     $('#pr-name-wrap').hidden = !!rec;
     $('#pr-finish').hidden = !rec;
@@ -312,7 +333,9 @@ export function pathRecordCard(host, api, log, toast,
         r = await api.post(path, { speed, confirm: true }, { timeout: 60000 });
       }
       log(`replaying ${r.name} at ${r.speed}%`, 'warn');
-      toast(`Replaying ${r.name}. Stop is in the header.`, 'warn');
+      toast(`Replaying ${r.name}. Stop it with the E-stop or the pendant.`,
+        'warn');
+      refresh();
     } catch (e) {
       toast(say(e), 'err'); log(`replay: ${say(e)}`, 'err');
     } finally { busy = false; loadPicked(); }

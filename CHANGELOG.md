@@ -6,6 +6,13 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Fixed (a replay the panel cannot stop)
+- Measured on the FR20: the controller answered no command, stops
+  included, while a replay ran. The path card said "The header Stop always
+  works". It now says that only the E-stop or the pendant stops a replay,
+  and shows a banner for as long as the gateway follows one, in red when
+  the controller is not answering or a sent stop has not ended it.
+
 ### Security
 - The API key is no longer put in the WebSocket URL (`/ws/state?key=...`,
   `/ws/events?key=...`), where every access log on the way recorded it. It is
