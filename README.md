@@ -59,6 +59,17 @@ ssh -L 8000:localhost:8000 user@<gateway-host>
 | **Capabilities** | the controller's available / absent / unknown feature matrix, with re-probe |
 | **Audit** | who commanded what, when |
 
+### Robot panel (`/console/panel/`)
+
+A second page for the people who run the cell, in the layout every robot
+panel in a plant can share: fifteen tabs in a fixed order, with process
+setup, recipe setup and quality check named for the cell's duty. A tab
+this robot cannot offer stays in its place, greyed, with the reason. The
+list lives in `fws_console/web/panel/layout.js`. It reuses the console's
+components, so its commands go through the same lease and confirmations,
+and its Stop, like the console's, needs no control and is not an
+emergency stop.
+
 ### Developer panels
 
 The gateway exposes 100 operations across 22 domains; the console reaches
