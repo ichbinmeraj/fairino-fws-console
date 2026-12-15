@@ -105,6 +105,24 @@ def test_wrong_password_is_refused_and_throttled(env):
     assert r.status_code == 429
 
 
+def test_one_persons_typos_do_not_lock_out_the_others(env):
+    # Behind the portal's relay everyone comes from the same address.
+    for _ in range(6):
+        env.client.post("/api/login", json={"username": "op", "password": "nope"})
+    r = env.client.post(
+        "/api/login", json={"username": "eng", "password": "engineer-pw"}
+    )
+    assert r.status_code == 200
+
+
+def test_a_session_ended_elsewhere_is_seen_as_gone(env):
+    h = login(env.client, "op", "operator-pw")
+    token = h["X-API-Key"]
+    assert env.acc.alive(token)
+    env.acc.end_sessions("op")
+    assert not env.acc.alive(token)
+
+
 def test_no_accounts_means_no_sign_in():
     app = create_app(Settings(), accounts=Accounts(":memory:"), forward=FakeGateway())
     r = TestClient(app).post("/api/login", json={"username": "a", "password": "b"})

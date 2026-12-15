@@ -196,17 +196,20 @@ def create_app(
     @app.post("/api/login")
     async def login(request: Request):
         client = request.client.host if request.client else "?"
-        wait = throttle.blocked(client)
-        if wait:
-            raise HTTPException(
-                429, f"too many attempts, try again in {int(wait) + 1} s"
-            )
         try:
             body = await request.json()
         except ValueError:
             body = {}
+        if not isinstance(body, dict):
+            body = {}
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))
+        who_key = f"{client}|{username.strip().lower()[:40]}"
+        wait = throttle.blocked(who_key)
+        if wait:
+            raise HTTPException(
+                429, f"too many attempts, try again in {int(wait) + 1} s"
+            )
         if accounts.count() == 0:
             raise HTTPException(
                 503,
@@ -215,10 +218,10 @@ def create_app(
             )
         got = await asyncio.to_thread(accounts.login, username, password)
         if got is None:
-            throttle.failed(client)
+            throttle.failed(who_key)
             log.info("login failed for %r from %s", username[:40], client)
             raise HTTPException(401, "wrong username or password")
-        throttle.passed(client)
+        throttle.passed(who_key)
         token, role = got
         name = username.strip().lower()
         log.info("login %s (%s) from %s", name, role, client)
@@ -399,7 +402,17 @@ def create_app(
                         if m.get("text") is not None:
                             await up.send(m["text"])
 
-                tasks = [asyncio.create_task(down()), asyncio.create_task(upward())]
+                async def watch():
+                    # A sign-out, or a changed role or password, ends the
+                    # session; end its live streams with it.
+                    while accounts.alive(token):
+                        await asyncio.sleep(2)
+
+                tasks = [
+                    asyncio.create_task(down()),
+                    asyncio.create_task(upward()),
+                    asyncio.create_task(watch()),
+                ]
                 _, pending = await asyncio.wait(
                     tasks, return_when=asyncio.FIRST_COMPLETED
                 )
