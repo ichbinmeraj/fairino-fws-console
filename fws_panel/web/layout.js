@@ -53,6 +53,23 @@ export const UNAVAILABLE = {
   profiles: 'Saved setting profiles are not on this robot yet. Sanding values '
     + 'are kept as recipes in Recipe Setup.',
   camera: 'No camera is connected to this cell.',
-  users: 'This robot has no user accounts of its own. People sign in through '
-    + 'the portal, and the gateway itself only knows API keys.',
 };
+
+/**
+ * Tabs each role sees, as on the ABB panel: operators run the cell, admins
+ * and engineers also set it up. A viewer only watches. The panel server
+ * enforces the same split on every robot request, so hiding a tab is
+ * convenience, not protection.
+ */
+const RUN = ['home', 'operation', 'status', 'reports'];
+export const ROLE_TABS = {
+  viewer: ['home', 'status', 'reports'],
+  operator: RUN,
+  admin: null,     // every tab
+  engineer: null,  // every tab
+};
+
+export function tabsFor(role) {
+  if (!(role in ROLE_TABS)) return [];
+  return ROLE_TABS[role];
+}

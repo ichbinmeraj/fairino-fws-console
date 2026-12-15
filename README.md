@@ -59,16 +59,38 @@ ssh -L 8000:localhost:8000 user@<gateway-host>
 | **Capabilities** | the controller's available / absent / unknown feature matrix, with re-probe |
 | **Audit** | who commanded what, when |
 
-### Robot panel (`/console/panel/`)
+### The robot panel is a separate app (`fws-panel`)
 
-A second page for the people who run the cell, in the layout every robot
-panel in a plant can share: fifteen tabs in a fixed order, with process
-setup, recipe setup and quality check named for the cell's duty. A tab
-this robot cannot offer stays in its place, greyed, with the reason. The
-list lives in `fws_console/web/panel/layout.js`. It reuses the console's
-components, so its commands go through the same lease and confirmations,
-and its Stop, like the console's, needs no control and is not an
-emergency stop.
+The console is the cobot's development toolbox. The people who run the
+cell use the **robot panel** instead: its own small app, on its own port
+(8100), with no link to or from the console. It has the layout every robot
+panel in the plant shares, taken from the ABB paint cell's panel: fifteen
+tabs in a fixed order, with process setup, recipe setup and quality check
+named for the cell's duty. A tab this robot cannot offer stays in its
+place, greyed, with the reason (`fws_panel/web/layout.js`).
+
+People sign in to the panel the way they do on the ABB and FR5 panels
+(`POST /api/login` gives a token and a role). Operators see Overview,
+Operation, Monitor and Reports; admins and engineers also get the setup
+tabs and manage accounts; a viewer only watches. The panel keeps the
+gateway key on the robot's computer, so a browser never holds it, and it
+forwards only the requests listed in `fws_panel/allow.py`, for the
+person's role. Uploading or deleting Lua programs, the controller's files,
+raw SDK calls, safety limits and the workflow policy are not on the list:
+they stay in the console. Stop is open to everyone signed in and is not
+an emergency stop.
+
+```bash
+sudo install -d -m 700 /etc/fws-panel /var/lib/fws-panel
+sudo install -m 600 /dev/stdin /etc/fws-panel/gateway-key <<< "<a gateway key>"
+fws-panel --db /var/lib/fws-panel/panel.db adduser <name> --role engineer
+fws-panel --db /var/lib/fws-panel/panel.db serve \
+  --gateway http://127.0.0.1:8000 --gateway-key-file /etc/fws-panel/gateway-key
+```
+
+`fws_panel/fws-panel.service` is a systemd unit for the same thing. Give
+the panel its own gateway key, so the gateway's audit log shows which
+requests came through the panel.
 
 ### Developer panels
 

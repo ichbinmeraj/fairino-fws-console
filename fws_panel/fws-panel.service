@@ -1,0 +1,29 @@
+# The robot panel, beside the FWS gateway on the same computer.
+#
+#   sudo install -d -m 700 -o fws-panel /etc/fws-panel /var/lib/fws-panel
+#   (key file: /etc/fws-panel/gateway-key, mode 600, owned by the service user)
+#   sudo systemctl enable --now fws-panel
+#
+# Adjust User= and the path to fws-panel to the install.
+[Unit]
+Description=Robot panel (fws-panel) for the FWS gateway
+After=network-online.target fws.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fws-panel
+ExecStart=/usr/local/bin/fws-panel --db /var/lib/fws-panel/panel.db serve \
+  --host 0.0.0.0 --port 8100 \
+  --gateway http://127.0.0.1:8000 \
+  --gateway-key-file /etc/fws-panel/gateway-key
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fws-panel
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
