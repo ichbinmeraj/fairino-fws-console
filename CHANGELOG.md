@@ -6,6 +6,18 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (a robot panel in the shared cell layout)
+- `/console/panel/`: an operator panel in the layout every robot cell's
+  panel shares, taken from the ABB paint cell's panel: the same fifteen
+  tabs in the same order (Overview, Operation, Monitor, Reports | Manual
+  Control, Control Center, process setup, recipe setup, quality check,
+  Jog / Teach | Profiles, Sequences | Robot Engineering, Camera, Users).
+  A tab or feature this robot does not have stays in its place, greyed,
+  and says why. The tabs reuse the console's own components (sander, I/O,
+  teach and path recording, programs, faults), so every command keeps the
+  lease, the confirmations and a Stop that needs no control. Not yet
+  tried on a real arm.
+
 ### Added (the global speed on the path card)
 - Measured on the FR20: Play's percentage multiplies the robot's global
   speed. 25% of 5% made a 20.8 s path take 22 minutes. The card now shows

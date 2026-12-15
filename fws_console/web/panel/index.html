@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot panel</title>
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body class="rp">
+
+<!-- Panel icons (24-unit outline set, stroke follows currentColor). The
+     console's own icon set is added at boot for the reused components. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="rpi-home" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></g>
+    <g id="rpi-run-op" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></g>
+    <g id="rpi-monitor" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></g>
+    <g id="rpi-reports" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></g>
+    <g id="rpi-sliders" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></g>
+    <g id="rpi-sliders-v" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></g>
+    <g id="rpi-layers" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></g>
+    <g id="rpi-scan" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.9 12.4a.9.9 0 0 0 0-.8 7.5 7.5 0 0 0-13.8 0 .9.9 0 0 0 0 .8 7.5 7.5 0 0 0 13.8 0"/></g>
+    <g id="rpi-teach" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></g>
+    <g id="rpi-folder" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14 7.5 11.1A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6A2 2 0 0 1 18.5 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/></g>
+    <g id="rpi-workflow" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></g>
+    <g id="rpi-system" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></g>
+    <g id="rpi-camera" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3"/></g>
+    <g id="rpi-users" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></g>
+    <g id="rpi-user" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>
+    <g id="rpi-menu" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></g>
+    <g id="rpi-na" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
+    <g id="rpi-square" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></g>
+  </defs>
+</svg>
+
+<aside class="rp-sidebar" id="sidebar">
+  <div class="rp-brand">
+    <div class="rp-brand-name" id="brand-name">Robot panel</div>
+    <div class="rp-brand-sub" id="brand-sub">connecting…</div>
+  </div>
+  <div class="rp-user">
+    <div class="rp-user-icon"><svg viewBox="0 0 24 24"><use href="#rpi-user"/></svg></div>
+    <div>
+      <div class="rp-user-name" id="ctl-title">Observing</div>
+      <span class="rp-badge" id="ctl-badge">no control</span>
+    </div>
+  </div>
+  <nav class="rp-nav" id="nav" aria-label="Panel tabs"></nav>
+  <div class="rp-foot">
+    <button class="rp-stop" id="rp-stop" title="Operational stop through the gateway. It is not an emergency stop.">
+      <svg viewBox="0 0 24 24"><use href="#rpi-square"/></svg>Stop
+    </button>
+    <div class="rp-stop-note">Operational stop. The E-stop is the only emergency stop.</div>
+    <button class="btn btn-sm" id="btn-lease">Take control</button>
+    <div class="rp-conn"><i class="rp-dot" id="link-dot"></i><span id="link-text">Connecting…</span></div>
+    <button class="btn btn-ghost btn-sm" id="btn-key">API key</button>
+  </div>
+</aside>
+
+<div class="rp-main">
+  <div class="rp-topbar">
+    <button class="btn btn-ghost btn-sm" id="btn-menu" aria-label="Menu"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><use href="#rpi-menu"/></svg></button>
+    <span class="rp-brand-name" id="brand-name-m">Robot panel</span>
+    <button class="rp-stop" id="btn-stop-m" title="Operational stop, not an emergency stop">Stop</button>
+  </div>
+  <div class="banner danger" id="fault-banner" style="margin:12px 20px 0" hidden>
+    <span id="fault-text"><b>Controller fault.</b></span>
+    <span class="spacer"></span>
+    <button class="btn btn-sm" id="fault-reset" data-cmd="1">Reset faults</button>
+  </div>
+  <main id="tabs"></main>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script type="module" src="panel.js"></script>
+</body>
+</html>
