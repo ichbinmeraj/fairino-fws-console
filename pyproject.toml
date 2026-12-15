@@ -56,10 +56,11 @@ dev = [
 
 [project.scripts]
 fws-console = "fws_console.cli:main"
+fws-panel = "fws_panel.cli:main"
 
 # Hatchling packages everything under fws_console/, the web/ assets included.
 [tool.hatch.build.targets.wheel]
-packages = ["fws_console"]
+packages = ["fws_console", "fws_panel"]
 
 # Explicit sdist contents: without this hatchling includes the whole working
 # tree, which once swept a Firefox test profile (credentials and all) into
@@ -67,6 +68,7 @@ packages = ["fws_console"]
 [tool.hatch.build.targets.sdist]
 include = [
   "fws_console",
+  "fws_panel",
   "tests",
   "README.md",
   "CHANGELOG.md",

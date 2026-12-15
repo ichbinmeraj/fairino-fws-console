@@ -1,6 +1,6 @@
 /* Robot panel: the ABB paint cell panel's layout and look, for a Fairino cell.
  *
- * Loaded after ../css/app.css. The console's components (sander, path
+ * Loaded after css/app.css (the console's sheet). The shared components (sander, path
  * recording, I/O, teach) are reused as they are; this sheet only gives them
  * the ABB panel's light, green-accented ground and adds the ABB shell around
  * them: a fixed sidebar with the same tab order, the same dividers, and the
@@ -220,3 +220,33 @@ body.rp {
   .rp-tab { padding: 12px; }
 }
 .rp a.btn { text-decoration: none; }
+
+/* ------------------------------------------------------------ sign-in */
+.rp-user-role { font-size: 11px; color: var(--dim); text-transform: capitalize; }
+.rp-ctl { font-size: 11px; color: var(--dim); margin-top: 4px; }
+.rp-login {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+}
+.rp-login[hidden] { display: none; }
+.rp-login-card {
+  width: min(360px, calc(100vw - 32px));
+  background: #fff; border-radius: 12px; padding: 28px 26px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .12); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.rp-login-brand { font-size: 18px; font-weight: 800; color: var(--accent); }
+.rp-login-sub { font-size: 13px; color: #5b6b7c; margin-bottom: 6px; }
+.rp-login-card label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: #33414f; }
+.rp-login-card input { padding: 9px 10px; border: 1px solid #c9d3de; border-radius: 7px; font-size: 14px; }
+.rp-login-card input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.rp-login-err { color: #b42318; font-size: 12.5px; }
+.rp-login-card .btn { margin-top: 6px; justify-content: center; }
+
+/* ------------------------------------------------------------ users */
+.rp-users td, .rp-users th { padding: 7px 10px; text-align: left; border-bottom: 1px solid #e3e8ef; }
+.rp-users { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rp-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.rp-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.rp-form input, .rp-form select { padding: 7px 9px; border: 1px solid #c9d3de; border-radius: 6px; font-size: 13px; }

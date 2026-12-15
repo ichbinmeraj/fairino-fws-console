@@ -50,7 +50,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install --pre -e ".[dev]"
-      - run: ruff check fws_console tests
+      - run: ruff check fws_console fws_panel tests
 
   guards:
     name: the console's load-bearing invariants
@@ -81,7 +81,7 @@ jobs:
         # "connecting…". Python tests cannot see that; node can.
         run: |
           fail=0
-          for f in fws_console/web/js/*.js fws_console/web/panel/*.js; do
+          for f in fws_console/web/js/*.js fws_panel/web/*.js; do
             cp "$f" "$RUNNER_TEMP/check.mjs"
             if ! node --check "$RUNNER_TEMP/check.mjs"; then
               echo "::error file=$f::does not parse"; fail=1
@@ -94,7 +94,7 @@ jobs:
         # suppressible — which would silently disable a robot confirmation.
         run: |
           if grep -rnE '(^|[^.a-zA-Z_])(confirm|prompt|alert)\s*\(' \
-              fws_console/web/js fws_console/web/panel --include='*.js' | grep -v 'js/ui.js'; then
+              fws_console/web/js fws_panel/web --include='*.js' | grep -v 'js/ui.js'; then
             echo "::error::use the styled dialog() from ui.js, not window.*"; exit 1
           fi
           echo "OK: no native dialogs"

@@ -2,19 +2,25 @@
 //
 // The same tabs in the same order as every other robot panel (layout.js).
 // A tab or a feature this robot does not have stays in its place, greyed,
-// and says why. The content reuses the console's own components (sander,
-// I/O, teach, path recording, programs, faults), so every command keeps the
-// gateway's guards: the control lease, confirmations, and a Stop that needs
-// no control at all.
+// and says why. This is where people run and set up the cell's tasks; the
+// cobot's development tools (Lua programs, files, raw commands) stay in the
+// FWS console, a separate app this page neither links to nor loads from.
+//
+// It is served by fws-panel, which signs people in and forwards only the
+// robot requests their role allows (fws_panel/allow.py). Cards it shares
+// with the console (sander, I/O, teach, path recording, faults) come from
+// the installed console package, so every command keeps the gateway's
+// guards: the control lease, confirmations, and a Stop that needs no
+// control at all.
 
-import { Api, ApiError, Lease } from '../js/api.js';
-import { Events, Stream } from '../js/stream.js';
-import { PANELS } from '../js/panels.js';
-import { TEACH_PANELS } from '../js/teach.js';
-import { sanderCard } from '../js/sander.js';
-import { sequenceCard } from '../js/release.js';
-import { block, confirmGateway, dialog, esc } from '../js/ui.js';
-import { ABB_NAMES, SLOTS, UNAVAILABLE } from './layout.js';
+import { Api, ApiError, Lease } from './js/api.js';
+import { Events, Stream } from './js/stream.js';
+import { PANELS } from './js/panels.js';
+import { TEACH_PANELS } from './js/teach.js';
+import { sanderCard } from './js/sander.js';
+import { sequenceCard } from './js/release.js';
+import { block, confirmGateway, dialog, esc } from './js/ui.js';
+import { ABB_NAMES, SLOTS, UNAVAILABLE, tabsFor } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const api = new Api('');
@@ -22,7 +28,47 @@ const lease = new Lease(api, { clientId: `panel-${Math.random().toString(36).sli
 const stream = new Stream(api.wsOrigin, () => api.apiKey);
 const events = new Events(api.wsOrigin, () => api.apiKey);
 
-try { api.apiKey = localStorage.getItem('fws-api-key') || null; } catch { /* private mode */ }
+/* ------------------------------------------------------------ sign-in
+
+   People sign in to the panel, as on the ABB and FR5 panels: the token and
+   role sit in this tab's sessionStorage under the same keys (authToken,
+   userRole, username), so the portal can sign a person in the same way for
+   all three. The token travels where the shared modules put a credential
+   (X-API-Key, and the WebSocket subprotocol); the panel server checks it
+   and talks to the gateway with its own key, which never reaches the
+   browser. */
+const session = {
+  get token() { return ss('authToken'); },
+  get role() { return ss('userRole'); },
+  get user() { return ss('username'); },
+};
+function ss(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
+function setSession(d) {
+  try {
+    if (d) {
+      sessionStorage.setItem('authToken', d.token);
+      sessionStorage.setItem('userRole', d.role);
+      sessionStorage.setItem('username', d.username);
+    } else {
+      for (const k of ['authToken', 'userRole', 'username']) sessionStorage.removeItem(k);
+    }
+  } catch { /* private mode: the token lives only in memory below */ }
+  api.apiKey = d ? d.token : null;
+}
+api.apiKey = session.token;
+const level = (r) => ({ viewer: 0, operator: 1, admin: 2, engineer: 3 }[r] ?? -1);
+
+// A 401 from the panel means the sign-in ended (expired, signed out
+// elsewhere, or the panel restarted). Show the sign-in again.
+const rawRequest = api.request.bind(api);
+api.request = async (...a) => {
+  try {
+    return await rawRequest(...a);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && api.apiKey) signedOut('Your sign-in ended. Please sign in again.');
+    throw e;
+  }
+};
 
 let readOnly = false;
 let frame = null;
@@ -130,27 +176,23 @@ async function doStop() {
 $('rp-stop').onclick = doStop;
 $('btn-stop-m').onclick = doStop;
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) doStop();
+  if (e.key === 'Escape' && api.apiKey && !document.querySelector('dialog[open]')) doStop();
 });
 
 $('fault-reset').onclick = () => run('reset faults', () => api.resetErrors());
 
-$('btn-key').onclick = async () => {
-  const next = await dialog({
-    title: 'API key',
-    body: '<p>Sent as <code>X-API-Key</code> on every request, when the gateway '
-      + 'asks for one. Stored in this browser only; the FWS console on the same '
-      + 'robot uses the same key. Clear the field to remove it.</p>',
-    input: { value: api.apiKey || '', placeholder: 'paste key', type: 'password' },
-    confirmLabel: 'Save',
-  });
-  if (next === false) return;
-  try {
-    if (next) localStorage.setItem('fws-api-key', next);
-    else localStorage.removeItem('fws-api-key');
-  } catch { /* ignore */ }
-  location.reload();
+$('btn-logout').onclick = async () => {
+  if (lease.held) await run('released control', () => lease.release());
+  try { await fetch('/api/logout', { method: 'POST', headers: { 'X-API-Key': api.apiKey || '' } }); } catch { /* offline */ }
+  setSession(null);
+  location.replace(location.pathname);
 };
+
+function signedOut(msg) {
+  if (!$('login').hidden) return;
+  setSession(null);
+  location.replace(location.pathname + (msg ? '?ended=1' : ''));
+}
 
 $('btn-menu').onclick = () => $('sidebar').classList.toggle('open');
 
@@ -497,7 +539,7 @@ const BUILD = {
         const p = await api.get('/api/v1/workflow/policy');
         $('cc-policy').innerHTML = kv([['Release mode', p.release_mode], ['Approval needed', p.require_approval ? 'yes' : 'no'],
           ['Go-to', p.goto_enabled ? 'on' : 'off'], ['Go-to speed cap', `${p.goto_max_speed_pct}%`]])
-          + '<div class="small faint" style="margin-top:8px">Changed by an engineer in the FWS console.</div>';
+          + '<div class="small faint" style="margin-top:8px">Set by an engineer; not changed from this panel.</div>';
       } catch (e) { $('cc-policy').textContent = say(e); }
       try {
         const d = await api.get('/api/v1/sanding/disc');
@@ -524,8 +566,7 @@ const BUILD = {
       </div>
       <div class="rp-g2">
         ${cardHtml('Force reading', '<div id="ss-force">loading…</div>')}
-        ${cardHtml('Tool, frames and payload', `<p class="small dim" style="margin:0 0 10px">Tool point teaching, work frames and payload are set up in the FWS console's Setup page, and every write to the controller is confirmed there.</p>
-          <a class="btn btn-sm" href="../#setup">Open Setup in the FWS console</a>`)}
+        ${cardHtml('Tool, frames and payload', '<div id="ss-tool">loading…</div><div class="small faint" style="margin-top:8px">Taught and written to the controller by an engineer; shown here only.</div>')}
       </div>`;
     const refresh = async () => {
       try { $('ss-ready').innerHTML = readinessList(await api.get('/api/v1/sanding/readiness')); }
@@ -539,6 +580,11 @@ const BUILD = {
           ['Sander switched by', h.sander_output != null ? `output ${h.sander_output}` : h.sander_link ? 'network link' : 'not set'],
           ['Dust extraction input', h.extraction_input ?? 'not mapped']]);
       } catch (e) { $('ss-hw').textContent = say(e); }
+      try {
+        const t = await api.get('/api/v1/robot/frames/active');
+        $('ss-tool').innerHTML = kv(Object.entries(t || {}).filter(([, v]) => typeof v !== 'object' || v === null)
+          .map(([k, v]) => [k.replace(/_/g, ' '), String(v)]));
+      } catch (e) { $('ss-tool').textContent = say(e); }
       try {
         const f = await api.get('/api/v1/sanding/force');
         $('ss-force').innerHTML = kv([['Normal force', `${fmt(f.normal_force_n, 1)} N`], ['Axis', f.axis],
@@ -635,18 +681,81 @@ const BUILD = {
   },
 
   async engineering(root) {
+    // Operation only: the fault in force with its meaning, and what this
+    // controller can do. Programs, files and the controller's system pages
+    // are development work and are not on this panel.
     root.innerHTML += `
-      ${cardHtml('Full engineering console', `<p class="small dim" style="margin:0 0 10px">Programs, Lua, files, commands, setup and the controller's system pages are in the FWS console on this robot.</p>
-        <a class="btn btn-primary btn-sm" href="../">Open the FWS console</a>`)}
-      <div id="en-faults" ></div>
-      <div id="en-programs" ></div>
-      <div id="en-caps" ></div>`;
+      <div id="en-faults"></div>
+      <div id="en-caps"></div>`;
     await PANELS.faults(root.querySelector('#en-faults'), api, log, toast);
-    await PANELS.programs(root.querySelector('#en-programs'), api, log, toast);
     await PANELS.capabilities(root.querySelector('#en-caps'), api, log, toast);
     return () => {
-      for (const p of [PANELS.faults, PANELS.programs, PANELS.capabilities]) if (p.refresh) p.refresh();
+      for (const p of [PANELS.faults, PANELS.capabilities]) if (p.refresh) p.refresh();
     };
+  },
+
+  async users(root) {
+    // Panel accounts, as on the ABB panel: admins and engineers manage them,
+    // and nobody changes an account above their own role.
+    const mine = level(session.role);
+    const roles = ['viewer', 'operator', 'admin', 'engineer'].filter((r) => level(r) <= mine);
+    const opts = (sel) => roles.map((r) => `<option${r === sel ? ' selected' : ''}>${r}</option>`).join('');
+    const card = document.createElement('div');
+    card.innerHTML = cardHtml('Accounts', '<div id="u-list">Loading…</div>')
+      + cardHtml('Add an account', `
+        <form class="rp-form" id="u-add">
+          <label>Username<input name="username" required maxlength="32" autocomplete="off"></label>
+          <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>Role<select name="role">${opts('operator')}</select></label>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <p class="rp-note">Operators run the cell. Admins and engineers also set it up and manage accounts.
+        Viewers only watch. Passwords need at least 8 characters.</p>`);
+    root.append(card);
+    let rows = [];
+    const paint = () => {
+      $('u-list').innerHTML = `<table class="rp-users"><thead><tr><th>User</th><th>Role</th><th>Changed</th><th></th></tr></thead><tbody>${
+        rows.map((u, i) => {
+          const editable = level(u.role) <= mine;
+          return `<tr><td>${esc(u.username)}${u.username === session.user ? ' <span class="rp-note">(you)</span>' : ''}</td>
+          <td>${editable ? `<select data-role="${i}">${opts(u.role)}</select>` : esc(u.role)}</td>
+          <td>${esc(u.updated_at || '')}</td>
+          <td>${editable ? `<button class="btn btn-sm" data-pw="${i}">Set password</button>
+            ${u.username === session.user ? '' : `<button class="btn btn-sm btn-ghost" data-del="${i}">Delete</button>`}` : ''}</td></tr>`;
+        }).join('')}</tbody></table>`;
+      for (const el of root.querySelectorAll('[data-role]')) {
+        el.onchange = async () => {
+          const u = rows[+el.dataset.role];
+          if (await run(`role of ${u.username} → ${el.value}`, () => api.put(`/api/users/${encodeURIComponent(u.username)}`, { role: el.value }))) load();
+          else load();
+        };
+      }
+      for (const el of root.querySelectorAll('[data-pw]')) {
+        el.onclick = async () => {
+          const u = rows[+el.dataset.pw];
+          const pw = await dialog({ title: `New password for ${u.username}`, body: '<p>At least 8 characters. Their open sign-ins end.</p>', input: { type: 'password', placeholder: 'new password' }, confirmLabel: 'Set password' });
+          if (pw) await run(`password set for ${u.username}`, () => api.put(`/api/users/${encodeURIComponent(u.username)}`, { password: pw }));
+        };
+      }
+      for (const el of root.querySelectorAll('[data-del]')) {
+        el.onclick = async () => {
+          const u = rows[+el.dataset.del];
+          const ok = await dialog({ title: `Delete ${u.username}?`, body: '<p>The account is removed and its open sign-ins end.</p>', confirmLabel: 'Delete', danger: true });
+          if (ok !== false && await run(`deleted ${u.username}`, () => api.del(`/api/users/${encodeURIComponent(u.username)}`))) load();
+        };
+      }
+    };
+    const load = async () => {
+      try { rows = await api.get('/api/users'); paint(); } catch (e) { $('u-list').textContent = say(e); }
+    };
+    $('u-add').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      const body = Object.fromEntries(f.entries());
+      if (await run(`added ${body.username}`, () => api.post('/api/users', body))) { ev.target.reset(); load(); }
+    };
+    await load();
+    return load;
   },
 };
 
@@ -658,7 +767,9 @@ let current = null;
 function buildNav() {
   const nav = $('nav');
   let group = null;
+  const mine = tabsFor(session.role);
   for (const [id, icon, label, g] of SLOTS) {
+    if (mine && !mine.includes(id)) continue;
     if (group && g !== group) {
       const d = document.createElement('div');
       d.className = 'rp-divider';
@@ -684,10 +795,12 @@ function buildNav() {
 }
 
 async function select(id, push = true) {
-  const slot = SLOTS.find(([s]) => s === id) || SLOTS[0];
+  const mine = tabsFor(session.role);
+  const visible = SLOTS.filter(([s]) => !mine || mine.includes(s));
+  const slot = visible.find(([s]) => s === id) || visible[0];
   id = slot[0];
   current = id;
-  for (const [s] of SLOTS) {
+  for (const [s] of visible) {
     $(`tab-${s}`).hidden = s !== id;
     document.querySelector(`.rp-nav-item[data-tab="${s}"]`).classList.toggle('active', s === id);
   }
@@ -715,7 +828,10 @@ async function select(id, push = true) {
     log(`${slot[2]}: ${say(e)}`, 'err');
     root.innerHTML += `<div class="banner warn">${esc(say(e))}</div>`;
   }
-  for (const b of root.querySelectorAll('[data-go]')) b.onclick = () => select(b.dataset.go);
+  for (const b of root.querySelectorAll('[data-go]')) {
+    if (mine && !mine.includes(b.dataset.go)) { b.hidden = true; continue; }
+    b.onclick = () => select(b.dataset.go);
+  }
   syncControls();
   paintLive();
 }
@@ -727,31 +843,29 @@ window.addEventListener('hashchange', () => {
 
 /* ------------------------------------------------------------ boot */
 
-async function loadConsoleIcons() {
-  // The reused console components draw icons from the console's own set.
-  try {
-    const html = await (await fetch('../', { cache: 'no-cache' })).text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const svg = doc.querySelector('svg');
-    if (svg) document.body.prepend(document.importNode(svg, true));
-  } catch { /* icons are decoration */ }
-}
-
 async function boot() {
+  if (!session.token) return showLogin();
+  try {
+    const me = await api.get('/api/me');
+    setSession({ token: session.token, role: me.role, username: me.username });
+  } catch {
+    return; // a 401 already sent us to the sign-in
+  }
+  $('user-name').textContent = session.user;
+  $('user-role').textContent = session.role;
+  if (level(session.role) < 1) $('btn-lease').hidden = true;
   buildNav();
   syncControls();
-  await loadConsoleIcons();
   try {
-    const d = await api.get('/');
+    const d = await api.get('/api/panel/info');
+    if (d && !d.gateway) {
+      toast('The robot gateway is not answering. The panel will show values again when it is back.', 'warn', true);
+    }
     if (d && d.read_only) {
       readOnly = true;
       toast('Read-only gateway: nothing can be commanded from here, not even stop. The physical E-stop is the only stop.', 'warn', true);
     }
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) {
-      toast('This robot asks for an API key. Set it with the API key button in the sidebar.', 'warn', true);
-    }
-  }
+  } catch { /* the link state shows it */ }
   try {
     robotInfo = await api.robot();
     let name = null;
@@ -769,6 +883,37 @@ async function boot() {
   events.connect();
   linkState();
   await select(location.hash.slice(1) || 'home', false);
+}
+
+function showLogin() {
+  $('login').hidden = false;
+  document.body.classList.add('rp-signed-out');
+  if (new URLSearchParams(location.search).has('ended')) {
+    $('login-err').textContent = 'Your sign-in ended. Please sign in again.';
+    $('login-err').hidden = false;
+  }
+  $('login-user').focus();
+  $('login-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    $('login-go').disabled = true;
+    $('login-err').hidden = true;
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: $('login-user').value, password: $('login-pass').value }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.detail || `sign-in failed (${res.status})`);
+      setSession(d);
+      location.replace(location.pathname + location.hash);
+    } catch (e) {
+      $('login-err').textContent = e.message;
+      $('login-err').hidden = false;
+      $('login-pass').value = '';
+      $('login-go').disabled = false;
+    }
+  };
 }
 
 boot();
