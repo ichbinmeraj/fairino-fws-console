@@ -207,33 +207,47 @@ class Accounts:
         if not verify_password(password or "", row[0]):
             return None
         token = secrets.token_hex(32)
-        self._sessions[token] = Session(username, row[1], time.monotonic())
+        with self._lock:
+            self._sessions[token] = Session(username, row[1], time.monotonic())
         return token, row[1]
 
     def session(self, token: str | None) -> Session | None:
         if not token:
             return None
-        s = self._sessions.get(token)
-        if s is None:
-            return None
-        now = time.monotonic()
-        if now - s.last_seen > SESSION_IDLE_S:
-            self._sessions.pop(token, None)
-            return None
-        s.last_seen = now
-        return s
+        with self._lock:
+            s = self._sessions.get(token)
+            if s is None:
+                return None
+            now = time.monotonic()
+            if now - s.last_seen > SESSION_IDLE_S:
+                self._sessions.pop(token, None)
+                return None
+            s.last_seen = now
+            return s
+
+    def alive(self, token: str | None) -> bool:
+        """Whether a session still exists, without counting as activity."""
+        with self._lock:
+            return bool(token) and token in self._sessions
 
     def logout(self, token: str | None) -> None:
         if token:
-            self._sessions.pop(token, None)
+            with self._lock:
+                self._sessions.pop(token, None)
 
     def end_sessions(self, username: str) -> None:
-        for t in [t for t, s in self._sessions.items() if s.username == username]:
-            self._sessions.pop(t, None)
+        with self._lock:
+            for t in [t for t, s in self._sessions.items() if s.username == username]:
+                self._sessions.pop(t, None)
 
 
 class LoginThrottle:
-    """Slow down password guessing: five misses lock a client out briefly."""
+    """Slow down password guessing: five misses lock one name out briefly.
+
+    Keyed by username and client address together. Behind the portal's relay
+    every person arrives from the same address, so a key of the address
+    alone would let one person's typos lock everyone out.
+    """
 
     def __init__(self, limit: int = 5, lock_s: float = 30.0):
         self.limit = limit
@@ -246,6 +260,9 @@ class LoginThrottle:
         return left if n >= self.limit and left > 0 else 0.0
 
     def failed(self, client: str) -> None:
+        if len(self._fails) > 10_000:  # keep a flood of names from growing it
+            now = time.monotonic()
+            self._fails = {k: v for k, v in self._fails.items() if v[1] > now}
         n, until = self._fails.get(client, (0, 0.0))
         if n >= self.limit and until <= time.monotonic():
             n = 0
