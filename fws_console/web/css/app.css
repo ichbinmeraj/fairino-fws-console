@@ -321,6 +321,7 @@ section[data-tab] { max-width: 1460px; margin: 0 auto; }
 .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--faint); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+a.btn { text-decoration: none; }
 .btn svg { width: 15px; height: 15px; }
 
 .btn-primary {

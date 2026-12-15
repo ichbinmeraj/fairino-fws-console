@@ -1100,6 +1100,11 @@ function buildTabs() {
   const foot = document.createElement('div');
   foot.className = 'rail-foot';
   foot.innerHTML = `
+    <a class="btn btn-ghost btn-sm" id="btn-panel" href="panel/"
+       title="The operator panel, in the layout every robot panel shares">
+      <svg viewBox="0 0 17 17"><use href="#i-operate"/></svg>
+      <span>Operator panel</span>
+    </a>
     <button class="btn btn-ghost btn-sm" id="btn-key" title="API key">
       <svg viewBox="0 0 17 17"><use href="#i-lock"/></svg>
       <span id="key-label">no key</span>

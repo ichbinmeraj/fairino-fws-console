@@ -6,6 +6,10 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (one click between the panel and the console)
+- The console's rail has an "Operator panel" link, and the panel's sidebar an
+  "Engineering console" link. They stay two separate pages.
+
 ### Added (a robot panel in the shared cell layout)
 - `/console/panel/`: an operator panel in the layout every robot cell's
   panel shares, taken from the ABB paint cell's panel: the same fifteen
