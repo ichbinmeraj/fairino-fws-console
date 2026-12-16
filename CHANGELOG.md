@@ -6,6 +6,16 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Changed (sander state and fault bursts)
+- Sander card: a silent status feed now reads "state UNKNOWN" in red and,
+  when the sander was last commanded on, says it may still be spinning
+  (fairino-fws #47: a lost link is never off). An output-switched sander
+  with no record shows "no record — unknown" instead of "commanded off",
+  and a record from before a gateway restart says so.
+- A fault that replaces another (fairino-fws #48, `fault.followed`, e.g.
+  1/20 then 1/149) is logged and toasted with the first named as the
+  likely cause, and refreshes the Faults tab.
+
 ### Added (the controller's own log on the Faults tab)
 - A "Controller's own log" card on the Faults tab lists the log the
   gateway keeps for each fault (fairino-fws fault evidence): the fault,
