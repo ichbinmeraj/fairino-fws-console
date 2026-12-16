@@ -6,6 +6,16 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (force motion blocked after a force-limit fault)
+- The force card now also shows the gateway's force-motion block
+  (fairino-fws #42): after a force-limit fault, programs that move with
+  force control on are refused until the controller is restarted, because
+  the FR20's planner gave such moves a wrong first target until then. A
+  "Controller was restarted" button clears it after asking who restarted
+  it and when (recorded in the audit log); it sends nothing to the robot.
+- The Controller tab gains a "Moves with force control on" row: allowed,
+  or BLOCKED with the fault and what to do.
+
 ### Added (a Controller tab)
 - One place for what the controller is and how far to trust it, since the
   FR20 has no teach pendant: robot software and where it is proven, call
