@@ -15,6 +15,14 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
   mode, and calls that held the controller up. A route an older gateway
   lacks shows "not reported", never as fine.
 
+### Added (how far a fault's meaning can be trusted)
+- The Faults tab tags each meaning with the gateway's certainty for this
+  robot software (fairino-fws #39): seen on our robots, documented,
+  "3.9.2 meaning, uncertain", or "meaning unknown". A code the firmware's
+  own manual does not list (1/149 on the FR20's 3.8.1.1) shows no 3.9.2
+  label: that text is set aside and marked as another firmware's, and what
+  was seen on site is shown instead. An older gateway renders as before.
+
 ### Added (force control the controller may still have on)
 - A warning card under the fault banner when the gateway says force control
   may still be on after a force fault (`GET /api/v1/force/control`,
