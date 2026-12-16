@@ -36,6 +36,8 @@ RULES: list[tuple[str, str, str]] = [
         r"|errors|errors/codes|events|execution|control)",
         "viewer",
     ),
+    # The controller fault table: what a main/sub pair means and what to do.
+    ("GET", rf"/errors/faults(/{_N}/{_N})?", "viewer"),
     ("GET", r"/robot/(mode|speed|limits|frames/active)", "viewer"),
     (
         "GET",

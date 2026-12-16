@@ -50,6 +50,7 @@ SHARED_JS = frozenset(
         "ui.js",
         "handguide.js",
         "pathrecord.js",
+        "faultinfo.js",
     }
 )
 PANEL_FILES = frozenset({"index.html", "panel.js", "layout.js", "panel.css"})
