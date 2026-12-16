@@ -355,3 +355,18 @@ def test_the_console_no_longer_serves_a_panel():
     app = FastAPI()
     configure_app(app, SimpleNamespace(server=SimpleNamespace(port=8000)))
     assert TestClient(app).get("/console/panel/").status_code == 404
+
+
+def test_shared_modules_reach_only_allowed_reads():
+    """The panel reuses the console's Faults panel; every GET path written in
+    a shared module that the panel serves must be forwarded for a viewer, or
+    the operator sees an error where the explanation should be."""
+    import fws_console
+
+    for name in ("faultinfo.js",):
+        src = (fws_console.WEB / "js" / name).read_text()
+        for path in re.findall(r"'(/api/v1/[\w/.-]+)'", src):
+            assert allow.lowest_role_level("GET", path) is not None, path
+    assert allow.lowest_role_level("GET", "/api/v1/errors/faults") is not None
+    assert allow.lowest_role_level("GET", "/api/v1/errors/faults/1/117") is not None
+    assert allow.lowest_role_level("GET", "/api/v1/errors/faults/1/x") is None
