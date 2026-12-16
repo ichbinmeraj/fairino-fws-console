@@ -6,6 +6,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (a Controller tab)
+- One place for what the controller is and how far to trust it, since the
+  FR20 has no teach pendant: robot software and where it is proven, call
+  shapes that do not fit this firmware, the status frame's layout, rate and
+  unconfirmed fields, the stops that work without the gateway (the
+  controller's comms-loss stop and the program heartbeat), the force-control
+  mode, and calls that held the controller up. A route an older gateway
+  lacks shows "not reported", never as fine.
+
 ### Added (how far a fault's meaning can be trusted)
 - The Faults tab tags each meaning with the gateway's certainty for this
   robot software (fairino-fws #39): seen on our robots, documented,
