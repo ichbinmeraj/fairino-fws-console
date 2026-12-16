@@ -6,6 +6,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (force control the controller may still have on)
+- A warning card under the fault banner when the gateway says force control
+  may still be on after a force fault (`GET /api/v1/force/control`,
+  fairino-fws #37), with a "Switch force control off" button. The button
+  runs the gateway's one-line, no-motion off program after a confirmation,
+  and is disabled with the reason where the robot software has no measured
+  off command. An older gateway has no such route and the card stays
+  hidden. The card does not claim this fixes 1/149: that cause is open.
+
 ### Added (the robot panel, as its own app)
 - `fws-panel`: the cell's robot panel, separate from the console. It runs
   on its own port (8100) beside the gateway, has its own sign-in with
