@@ -6,6 +6,15 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (the controller's own log on the Faults tab)
+- A "Controller's own log" card on the Faults tab lists the log the
+  gateway keeps for each fault (fairino-fws fault evidence): the fault,
+  when, and how many lines name a fault or an error. A row opens those
+  lines and the linked flight recording, and saves the whole archive.
+  "Fetch now" asks why (audited) and fetches it; it is a read. A fetch the
+  controller refused while faulted shows as waiting for the fault to clear.
+  The list refreshes on a fault and again 12 s later, once the log is in.
+
 ### Added (force motion blocked after a force-limit fault)
 - The force card now also shows the gateway's force-motion block
   (fairino-fws #42): after a force-limit fault, programs that move with
