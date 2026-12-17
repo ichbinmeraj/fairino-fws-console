@@ -6,6 +6,8 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+- Controller card: a "support bundle" button saves one zip for a bug report (fairino-fws #62). An older gateway says so plainly.
+
 - System and Lua tabs ask a controller service (shell, qconn, Lua validator) only when the gateway has it switched on. The 403 answers no longer show as errors in the browser log, and the card says which setting turns the service on.
 - Controller card: shows where live status comes from. On CNDE (robot software 3.9.5 and later, FWS `telemetry_source` auto or cnde) it reads "fields by name", lists any fields the firmware refused, and counts dropped frames. On 8083 it says why: either the controller has no CNDE, or 8083 was chosen.
 
