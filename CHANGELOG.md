@@ -6,6 +6,16 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added (force block way back, sensor drift)
+- Force card: "Allow one verify run" and "Verify passed" next to
+  "Controller was restarted" (fairino-fws #50). A force-motion block can
+  now be cleared by one small in-air move under force control that ends
+  with no force fault, instead of only by a controller restart. A block set
+  by hand reads "(set by hand)".
+- Wrist F/T card: a drift line from GET /force/drift, every 10 s. Green
+  under 1 N, amber from 1 N, red "Zero again" from 2 N; away from the zero
+  pose it says why drift cannot be measured there.
+
 ### Changed (sander state and fault bursts)
 - Sander card: a silent status feed now reads "state UNKNOWN" in red and,
   when the sander was last commanded on, says it may still be spinning
