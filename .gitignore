@@ -19,3 +19,12 @@ poses.json
 recordings/
 files.json
 programs.json
+records.sqlite3
+records.sqlite3-*
+force_control.json
+force_zero.json
+telemetry_trust.json
+robot_speed.json
+sander_state.json
+fault_logs/
+/*.png
