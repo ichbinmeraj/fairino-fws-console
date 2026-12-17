@@ -6,6 +6,8 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+- System and Lua tabs ask a controller service (shell, qconn, Lua validator) only when the gateway has it switched on. The 403 answers no longer show as errors in the browser log, and the card says which setting turns the service on.
+
 ### Added (force block way back, sensor drift)
 - Force card: "Allow one verify run" and "Verify passed" next to
   "Controller was restarted" (fairino-fws #50). A force-motion block can
