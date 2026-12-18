@@ -346,7 +346,26 @@ def test_stop_is_not_called_an_emergency_stop():
 
 def test_the_panel_has_no_link_to_the_console():
     for f in WEB.iterdir():
-        assert "/console" not in f.read_text(), f.name
+        if f.suffix in {".html", ".js", ".css"}:
+            assert "/console" not in f.read_text(), f.name
+
+
+def test_the_panel_uses_the_abb_layout():
+    """Same shell as the ABB panel: its stylesheet, sidebar, telemetry bar."""
+    html = (WEB / "index.html").read_text()
+    parts = (
+        'href="abb.css"',
+        'class="sidebar"',
+        'class="telem-bar"',
+        'class="main-content"',
+        'src="logo.png"',
+    )
+    for part in parts:
+        assert part in html, part
+    # A software stop is never labelled as an emergency stop.
+    assert "E-STOP" not in html
+    assert (WEB / "logo.png").read_bytes()[:4] == b"\x89PNG"
+    assert {"abb.css", "logo.png"} <= PANEL_FILES
 
 
 def test_the_console_no_longer_serves_a_panel():

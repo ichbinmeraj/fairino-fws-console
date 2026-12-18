@@ -59,7 +59,15 @@ SHARED_JS = frozenset(
     }
 )
 PANEL_FILES = frozenset(
-    {"index.html", "panel.js", "layout.js", "panel.css", "camera.js"}
+    {
+        "index.html",
+        "panel.js",
+        "layout.js",
+        "panel.css",
+        "abb.css",
+        "logo.png",
+        "camera.js",
+    }
 )
 
 MAX_BODY = 2 * 1024 * 1024

@@ -6,6 +6,7 @@
 <title>Robot panel</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="abb.css">
 <link rel="stylesheet" href="panel.css">
 </head>
 <body class="rp">
@@ -28,6 +29,7 @@
     <g id="rpi-camera" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3"/></g>
     <g id="rpi-users" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></g>
     <g id="rpi-user" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>
+    <g id="rpi-logout" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></g>
     <g id="rpi-menu" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></g>
     <g id="rpi-na" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
     <g id="rpi-square" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></g>
@@ -48,46 +50,88 @@
   </defs>
 </svg>
 
-<aside class="rp-sidebar" id="sidebar">
-  <div class="rp-brand">
-    <div class="rp-brand-name" id="brand-name">Robot panel</div>
-    <div class="rp-brand-sub" id="brand-sub">connecting…</div>
-  </div>
-  <div class="rp-user">
-    <div class="rp-user-icon"><svg viewBox="0 0 24 24"><use href="#rpi-user"/></svg></div>
-    <div>
-      <div class="rp-user-name" id="user-name">Not signed in</div>
-      <div class="rp-user-role" id="user-role"></div>
-      <div class="rp-ctl" id="ctl-title">Observing</div>
-      <span class="rp-badge" id="ctl-badge">no control</span>
-    </div>
-  </div>
-  <nav class="rp-nav" id="nav" aria-label="Panel tabs"></nav>
-  <div class="rp-foot">
-    <button class="rp-stop" id="rp-stop" title="Operational stop through the gateway. It is not an emergency stop.">
-      <svg viewBox="0 0 24 24"><use href="#rpi-square"/></svg>Stop
-    </button>
-    <div class="rp-stop-note">Operational stop. The E-stop is the only emergency stop.</div>
-    <button class="btn btn-sm" id="btn-lease">Take control</button>
-    <div class="rp-conn"><i class="rp-dot" id="link-dot"></i><span id="link-text">Connecting…</span></div>
-    <button class="btn btn-ghost btn-sm" id="btn-logout">Sign out</button>
-  </div>
-</aside>
+<div class="app-shell">
 
-<div class="rp-main">
-  <div class="rp-topbar">
-    <button class="btn btn-ghost btn-sm" id="btn-menu" aria-label="Menu"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><use href="#rpi-menu"/></svg></button>
-    <span class="rp-brand-name" id="brand-name-m">Robot panel</span>
-    <button class="rp-stop" id="btn-stop-m" title="Operational stop, not an emergency stop">Stop</button>
+  <!-- Sidebar: the ABB panel's sidebar, same parts in the same order. -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Rapid Solutions" style="height:30px;">
+      <div class="sidebar-brand-div"></div>
+      <span class="rp-maker">FAIRINO</span>
+    </div>
+    <div class="sidebar-user">
+      <div class="sidebar-user-icon"><svg viewBox="0 0 24 24"><use href="#rpi-user"/></svg></div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-username" id="user-name">Not signed in</div>
+        <span class="role-badge" id="user-role" style="background:#64748b;">—</span>
+        <div class="rp-ctl"><span id="ctl-title">Observing</span> <span class="rp-badge" id="ctl-badge">no control</span></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="nav" aria-label="Panel tabs"></nav>
+    <div class="sidebar-footer">
+      <button class="sidebar-estop" id="rp-stop" title="Operational stop through the gateway. It is not an emergency stop.">&#9632; Stop</button>
+      <div class="rp-stop-note">Operational stop. The E-stop is the only emergency stop.</div>
+      <button class="btn btn-secondary" id="btn-lease">Take control</button>
+      <div class="sidebar-conn-item"><div class="status-dot" id="link-dot"></div><span id="link-text">Connecting…</span></div>
+      <div class="sidebar-conn-item"><div class="status-dot" id="robot-dot"></div><span id="brand-sub">connecting…</span></div>
+      <button class="btn-logout" id="btn-logout"><svg viewBox="0 0 24 24"><use href="#rpi-logout"/></svg>Logout</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="main-content">
+    <div class="mobile-topbar">
+      <button class="hamburger" id="btn-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#rpi-menu"/></svg></button>
+      <div class="mobile-topbar-brand">
+        <img src="logo.png" alt="RSI" style="height:26px;object-fit:contain;">
+        <div style="width:1px;height:20px;background:rgba(0,0,0,0.12);"></div>
+        <span class="rp-maker" id="brand-name-m">FAIRINO</span>
+      </div>
+      <div class="mobile-topbar-right">
+        <button class="sidebar-estop" id="btn-stop-m" style="width:auto;padding:7px 12px" title="Operational stop, not an emergency stop">&#9632; Stop</button>
+      </div>
+    </div>
+
+    <!-- Telemetry bar, as on the ABB panel. -->
+    <div class="telem-bar">
+      <div class="telem-group">
+        <span class="telem-label">TCP</span>
+        <span class="telem-item"><span class="telem-axis">X</span><span class="telem-val" id="telBar_x">--</span><span class="telem-unit">mm</span></span>
+        <span class="telem-item"><span class="telem-axis">Y</span><span class="telem-val" id="telBar_y">--</span><span class="telem-unit">mm</span></span>
+        <span class="telem-item"><span class="telem-axis">Z</span><span class="telem-val" id="telBar_z">--</span><span class="telem-unit">mm</span></span>
+      </div>
+      <div class="telem-sep"></div>
+      <div class="telem-group telem-joints">
+        <span class="telem-label">Joints</span>
+        <span class="telem-item"><span class="telem-axis">J1</span><span class="telem-val" id="telBar_j1">--</span><span class="telem-unit">°</span></span>
+        <span class="telem-item"><span class="telem-axis">J2</span><span class="telem-val" id="telBar_j2">--</span><span class="telem-unit">°</span></span>
+        <span class="telem-item"><span class="telem-axis">J3</span><span class="telem-val" id="telBar_j3">--</span><span class="telem-unit">°</span></span>
+        <span class="telem-item"><span class="telem-axis">J4</span><span class="telem-val" id="telBar_j4">--</span><span class="telem-unit">°</span></span>
+        <span class="telem-item"><span class="telem-axis">J5</span><span class="telem-val" id="telBar_j5">--</span><span class="telem-unit">°</span></span>
+        <span class="telem-item"><span class="telem-axis">J6</span><span class="telem-val" id="telBar_j6">--</span><span class="telem-unit">°</span></span>
+      </div>
+      <div class="telem-sep"></div>
+      <div class="telem-group">
+        <span class="telem-label">Op</span>
+        <span class="telem-val telem-op" id="telBar_op">—</span>
+      </div>
+      <div class="telem-sep"></div>
+      <div class="telem-group">
+        <span class="telem-label">Force Z</span>
+        <span class="telem-val telem-mode" id="telBar_mode">—</span>
+      </div>
+    </div>
+
+    <div class="banner danger" id="fault-banner" style="margin:12px 20px 0" hidden>
+      <span id="fault-text"><b>Controller fault.</b></span>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="fault-reset" data-cmd="1">Reset faults</button>
+    </div>
+    <main id="tabs"></main>
   </div>
-  <div class="banner danger" id="fault-banner" style="margin:12px 20px 0" hidden>
-    <span id="fault-text"><b>Controller fault.</b></span>
-    <span class="spacer"></span>
-    <button class="btn btn-sm" id="fault-reset" data-cmd="1">Reset faults</button>
-  </div>
-  <main id="tabs"></main>
 </div>
 
+<span id="brand-name" hidden>Robot panel</span>
 <div class="rp-login" id="login" hidden>
   <form class="rp-login-card" id="login-form" autocomplete="on">
     <div class="rp-login-brand" id="login-brand">Robot panel</div>
