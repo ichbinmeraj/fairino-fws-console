@@ -56,6 +56,14 @@ const CSS = `
 .cam-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
 .cam-kv dt { color: #8a948f; } .cam-kv dd { margin: 0; }
 .cam-err { color: #c4272c; font-size: 12px; margin-top: 8px; }
+.cam-sound { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cam-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 700px) { .cam-set { grid-template-columns: minmax(0, 1fr); } }
+.cam-set fieldset { border: 1px solid #e3e8e5; border-radius: 10px; padding: 10px 14px; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cam-set legend { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5650; padding: 0 4px; }
+.cam-set label { font-size: 12px; font-weight: 600; color: #4b5650; display: flex; flex-direction: column; gap: 4px; }
+.cam-set select, .cam-set input[type=number] { font: inherit; padding: 6px 8px; border: 1px solid #d5ddd8; border-radius: 6px; background: #fff; }
+.cam-set-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 `;
 
 function esc(s) {
@@ -127,6 +135,15 @@ export async function cameraTab(root, api) {
         </div>
         <p class="cam-note">Hold a button to move; it stops when you let go. Arrow keys work too after clicking the picture.${info.home ? '' : ' No Home view yet.'}</p>`
         : `<div class="cam-mono" data-r="pos">Pan —° · Tilt —°</div><p class="cam-note">Your role can watch this camera but not move it.</p>`)}
+      ${info.audio ? card('Sound', `
+        <div class="cam-sound">
+          <button class="btn btn-secondary" data-r="listen" aria-pressed="false">🔈 Listen</button>
+          <label class="cam-mono" data-r="volwrap" hidden>Volume <input type="range" min="0" max="1" step="0.05" value="1" data-r="vol" aria-label="Volume"></label>
+          <span class="cam-mono" data-r="sstate"></span>
+          <audio data-r="audio" hidden></audio>
+        </div>
+        <p class="cam-note">The camera's microphone, a second or two behind. Listening is logged.</p>`) : ''}
+      ${canSetHome && info.settings ? card('Camera settings', '<div data-r="settings"><button class="btn btn-secondary" data-r="loadset">Show the camera\'s settings</button></div>') : ''}
       ${card('Capture', `
         <div class="cam-capture">
           <img class="cam-thumb" data-r="thumb" alt="Last snapshot" hidden><div class="cam-thumb" data-r="thumb0"></div>
@@ -284,6 +301,106 @@ export async function cameraTab(root, api) {
     }
   }
 
+  // ---------------------------------------------------------- sound
+  let stopSound = () => {};
+  if (info.audio) {
+    const audio = $('audio');
+    let on = false;
+    const setSound = (v, text) => {
+      on = v;
+      $('listen').textContent = v ? '🔊 Stop sound' : '🔈 Listen';
+      $('listen').setAttribute('aria-pressed', String(v));
+      $('volwrap').hidden = !v;
+      $('sstate').textContent = text || '';
+    };
+    stopSound = () => { if (on) $('listen').onclick(); };
+    $('vol').oninput = () => { audio.volume = Number($('vol').value); };
+    audio.onplaying = () => { if (on) $('sstate').textContent = ''; };
+    audio.onerror = () => { if (on) setSound(false, 'No sound from the camera.'); };
+    $('listen').onclick = async () => {
+      if (on) { audio.pause(); audio.removeAttribute('src'); audio.load(); setSound(false); return; }
+      setSound(true, 'Connecting…');
+      try {
+        const { ticket } = await api.post('/api/camera/audio-ticket', {});
+        audio.src = `/api/camera/audio?ticket=${encodeURIComponent(ticket)}`;
+        audio.volume = Number($('vol').value);
+        await audio.play();
+      } catch (e) { setSound(false, e.message); }
+    };
+  }
+
+  // ---------------------------------------------------------- settings
+  const RES = { '3840x2160': '4K', '2560x1440': '1440p', '1920x1080': '1080p', '1280x720': '720p' };
+  const IMG = [['brightness', 'Brightness'], ['contrast', 'Contrast'], ['saturation', 'Saturation'], ['sharpness', 'Sharpness']];
+  if ($('loadset')) {
+    const host = $('settings');
+    const showSettings = (cur) => {
+      const d = JSON.parse(JSON.stringify(cur));
+      const o = d.options;
+      host.innerHTML = `<div class="cam-set">
+        <fieldset><legend>Video stream (HD and recordings)</legend>
+          <label>Resolution<select data-v="resolution">${o.resolutions.map((r) => `<option value="${esc(r)}"${r === d.video.resolution ? ' selected' : ''}>${esc(RES[r] ? `${RES[r]} (${r.replace('x', '×')})` : r.replace('x', '×'))}</option>`).join('')}</select></label>
+          <label>Frame rate (fps)<input type="number" data-v="fps" min="1" max="${o.max_fps}" value="${d.video.fps}"></label>
+          <label>Bitrate (kbit/s)<input type="number" data-v="bitrate" min="${o.min_bitrate}" max="${o.max_bitrate}" step="256" value="${d.video.bitrate}"></label>
+          <label>Codec<select data-v="codec">${o.codecs.map((c) => `<option value="${c}"${c === d.video.codec ? ' selected' : ''}>${c === 'h264' ? 'H.264 (more compatible)' : 'H.265 (smaller)'}</option>`).join('')}</select></label>
+        </fieldset>
+        <fieldset><legend>Picture</legend>
+          ${IMG.map(([k, l]) => `<label>${l} <span class="cam-mono" data-iv="${k}">${d.image[k]}</span><input type="range" min="0" max="255" data-i="${k}" value="${d.image[k]}"></label>`).join('')}
+          <div><button class="btn btn-secondary" data-r="imgdef">Picture defaults</button></div>
+        </fieldset></div>
+        <div class="cam-set-actions">
+          <button class="btn btn-primary" data-r="saveset">Save to camera</button>
+          <button class="btn btn-secondary" data-r="undoset">Undo changes</button>
+          <span class="cam-mono" data-r="setmsg"></span>
+        </div>
+        <p class="cam-note">Changing the video stream restarts the camera's encoder for a moment. Changes are logged.</p>`;
+      const patch = () => {
+        const p = {};
+        const v = {};
+        for (const el of host.querySelectorAll('[data-v]')) {
+          const k = el.dataset.v;
+          const val = k === 'fps' || k === 'bitrate' ? Number(el.value) : el.value;
+          if (val !== cur.video[k]) v[k] = val;
+        }
+        const im = {};
+        for (const el of host.querySelectorAll('[data-i]')) {
+          const k = el.dataset.i;
+          if (Number(el.value) !== cur.image[k]) im[k] = Number(el.value);
+        }
+        if (Object.keys(v).length) p.video = v;
+        if (Object.keys(im).length) p.image = im;
+        return p;
+      };
+      for (const el of host.querySelectorAll('[data-i]')) {
+        el.oninput = () => { host.querySelector(`[data-iv="${el.dataset.i}"]`).textContent = el.value; };
+      }
+      $('imgdef').onclick = () => {
+        for (const el of host.querySelectorAll('[data-i]')) { el.value = 128; el.oninput(); }
+      };
+      $('undoset').onclick = () => showSettings(cur);
+      $('saveset').onclick = async () => {
+        const p = patch();
+        if (!Object.keys(p).length) { $('setmsg').textContent = 'Nothing changed.'; return; }
+        $('saveset').disabled = true;
+        $('setmsg').textContent = 'Saving…';
+        try {
+          const after = await api.put('/api/camera/settings', p);
+          showSettings(after);
+          $('setmsg').textContent = 'Saved on the camera.';
+          if (p.video && quality === 'hd') restart();
+        } catch (e) {
+          $('setmsg').textContent = e.message;
+          $('saveset').disabled = false;
+        }
+      };
+    };
+    $('loadset').onclick = async () => {
+      host.innerHTML = '<span class="cam-mono">Reading the camera\'s settings…</span>';
+      try { showSettings(await api.get('/api/camera/settings')); }
+      catch (e) { host.innerHTML = `<div class="cam-err">${esc(e.message)}</div>`; }
+    };
+  }
+
   // ---------------------------------------------------------- capture
   $('snap').onclick = () => {
     if (!lastBlob) return fail('No picture yet to save.');
@@ -303,7 +420,7 @@ export async function cameraTab(root, api) {
   new MutationObserver(() => {
     const showing = !section.hidden;
     if (showing && !active) { active = true; restart(); void showPos(); }
-    if (!showing) active = false;
+    if (!showing) { active = false; stopSound(); }
   }).observe(section, { attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('pagehide', () => { active = false; clearInterval(posTimer); });
 
