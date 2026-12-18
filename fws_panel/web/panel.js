@@ -21,6 +21,7 @@ import { sanderCard } from './js/sander.js';
 import { sequenceCard } from './js/release.js';
 import { block, confirmGateway, dialog, esc } from './js/ui.js';
 import { SLOTS, UNAVAILABLE, tabsFor } from './layout.js';
+import { cameraTab } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 // Role badge colours, as on the ABB panel.
@@ -368,6 +369,9 @@ function sanderWithPlaceholder(host) {
 // Each builder fills its tab on first visit and may return a refresh
 // function, called on later visits.
 const BUILD = {
+  async camera(root) {
+    return cameraTab(root, api);
+  },
   async home(root) {
     root.innerHTML += `
       <div class="home-hero">

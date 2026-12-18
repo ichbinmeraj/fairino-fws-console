@@ -28,12 +28,6 @@ const CSS = `
 .cam-dot { width: 9px; height: 9px; border-radius: 50%; background: #c9cfcc; flex: none; }
 .cam-dot.ok { background: #2e9e4f; } .cam-dot.bad { background: #e5484d; }
 .cam-cards { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-.cam-card { background: #fff; border: 1px solid var(--cam-line, #e3e8e5); border-radius: 14px; padding: 18px 22px; }
-.cam-card-title { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #eef1ef;
-  font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #217a3c; }
-.cam-card-title::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #2e9e4f; }
-.cam-card-title.warn::before { background: #f2a53a; }
-.cam-card-title .cam-right { margin-left: auto; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #217a3c; }
 .cam-video { position: relative; aspect-ratio: 16 / 9; background: #000; border: 2px solid #1d2420; border-radius: 8px; overflow: hidden; outline-offset: 2px; }
 .cam-video:focus-visible { outline: 2px solid #2e9e4f; }
 .cam-video img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -55,13 +49,10 @@ const CSS = `
 .cam-side { display: flex; flex-direction: column; gap: 12px; min-width: 180px; flex: 1; }
 .cam-zoom { display: grid; grid-template-columns: repeat(2, 52px); gap: 6px; }
 .cam-side label { font-size: 12px; font-weight: 600; color: #4b5650; display: flex; flex-direction: column; gap: 4px; }
-.cam-pill { font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 999px; border: 1px solid #d5ddd8; background: #fff; cursor: pointer; }
-.cam-pill.primary { background: #e6f4ea; border-color: #8fd0a2; color: #217a3c; }
 .cam-note { font-size: 12px; font-style: italic; color: #8a948f; margin: 10px 0 0; }
 .cam-mono { font: 12px ui-monospace, Menlo, Consolas, monospace; color: #4b5650; }
 .cam-capture { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: start; }
 .cam-thumb { width: 160px; aspect-ratio: 16 / 9; background: #a7adaa; border-radius: 4px; object-fit: cover; display: block; }
-.cam-btn { display: block; width: 100%; text-align: left; font-size: 13px; font-weight: 600; padding: 9px 14px; border-radius: 6px; border: 1px solid #d5ddd8; background: #fff; cursor: pointer; margin-bottom: 8px; }
 .cam-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
 .cam-kv dt { color: #8a948f; } .cam-kv dd { margin: 0; }
 .cam-err { color: #c4272c; font-size: 12px; margin-top: 8px; }
@@ -71,8 +62,12 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// The ABB panel's card: a header with a dot and a small green uppercase title.
 function card(title, body, { right = '', warn = false } = {}) {
-  return `<div class="cam-card"><div class="cam-card-title${warn ? ' warn' : ''}">${esc(title)}${right ? `<span class="cam-right">${right}</span>` : ''}</div>${body}</div>`;
+  return `<div class="card"><div class="card-hdr"><div class="card-hdr-left">
+    <span class="card-hdr-dot"${warn ? ' style="background:var(--orange,#f2a53a)"' : ''}></span>
+    <span class="card-hdr-title">${esc(title)}</span></div>
+    ${right ? `<div class="card-hdr-right cam-mono">${right}</div>` : ''}</div>${body}</div>`;
 }
 
 /**
@@ -127,7 +122,7 @@ export async function cameraTab(root, api) {
             </div>
             <label>Speed <span data-r="speedv">4</span><input type="range" min="1" max="9" value="4" data-r="speed"></label>
             <div class="cam-mono" data-r="pos">Pan —° · Tilt —°</div>
-            ${canSetHome ? '<div><button class="cam-pill primary" data-r="sethome">Make this view Home</button></div>' : ''}
+            ${canSetHome ? '<div><button class="btn btn-primary" data-r="sethome">Make this view Home</button></div>' : ''}
           </div>
         </div>
         <p class="cam-note">Hold a button to move; it stops when you let go. Arrow keys work too after clicking the picture.${info.home ? '' : ' No Home view yet.'}</p>`
@@ -135,7 +130,7 @@ export async function cameraTab(root, api) {
       ${card('Capture', `
         <div class="cam-capture">
           <img class="cam-thumb" data-r="thumb" alt="Last snapshot" hidden><div class="cam-thumb" data-r="thumb0"></div>
-          <div><button class="cam-btn" data-r="snap">Snapshot — current picture</button>
+          <div><button class="btn btn-secondary" data-r="snap">Snapshot — current picture</button>
           <p class="cam-note" style="margin-top:0">Saves the picture on screen as a JPEG on this device.</p></div>
         </div>`)}
       ${card('Service', `
