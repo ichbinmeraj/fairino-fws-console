@@ -6,6 +6,10 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Added
+- Controller tab, Power-up group: the loaded program, whether the controller loads one by itself at power-up (the "read power-up setting" button, about 15 s), and which configurable inputs can start the arm. Needs fairino-fws #66.
+- Controller tab, Versions and Upgrade groups: robot software, QNX and the firmware of every board, the path to the site's target release, what changes on the way, and the checks before and after. Shows whether installing from FWS is on, staged packages and the last install. Joint-drive firmware stays outside FWS. Needs fairino-fws #68.
+
 - Controller card: a "support bundle" button saves one zip for a bug report (fairino-fws #62). An older gateway says so plainly.
 
 - System and Lua tabs ask a controller service (shell, qconn, Lua validator) only when the gateway has it switched on. The 403 answers no longer show as errors in the browser log, and the card says which setting turns the service on.
