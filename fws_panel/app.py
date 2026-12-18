@@ -56,7 +56,9 @@ SHARED_JS = frozenset(
         "updates.js",
     }
 )
-PANEL_FILES = frozenset({"index.html", "panel.js", "layout.js", "panel.css"})
+PANEL_FILES = frozenset(
+    {"index.html", "panel.js", "layout.js", "panel.css", "abb.css", "logo.png"}
+)
 
 MAX_BODY = 2 * 1024 * 1024
 FORWARD_HEADERS = ("content-type", "x-fws-control-token")

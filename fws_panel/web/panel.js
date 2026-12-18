@@ -20,9 +20,11 @@ import { TEACH_PANELS } from './js/teach.js';
 import { sanderCard } from './js/sander.js';
 import { sequenceCard } from './js/release.js';
 import { block, confirmGateway, dialog, esc } from './js/ui.js';
-import { ABB_NAMES, SLOTS, UNAVAILABLE, tabsFor } from './layout.js';
+import { SLOTS, UNAVAILABLE, tabsFor } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
+// Role badge colours, as on the ABB panel.
+const ROLE_COLORS = { viewer: '#64748b', operator: '#64748b', engineer: '#1565C0', admin: '#2E7D32' };
 const api = new Api('');
 const lease = new Lease(api, { clientId: `panel-${Math.random().toString(36).slice(2, 8)}` });
 const stream = new Stream(api.wsOrigin, () => api.apiKey);
@@ -194,7 +196,15 @@ function signedOut(msg) {
   location.replace(location.pathname + (msg ? '?ended=1' : ''));
 }
 
-$('btn-menu').onclick = () => $('sidebar').classList.toggle('open');
+function closeMenu() {
+  $('sidebar').classList.remove('open');
+  $('sidebar-overlay').classList.remove('visible');
+}
+$('btn-menu').onclick = () => {
+  const open = $('sidebar').classList.toggle('open');
+  $('sidebar-overlay').classList.toggle('visible', open);
+};
+$('sidebar-overlay').onclick = closeMenu;
 
 /* ------------------------------------------------------------ live state */
 
@@ -203,7 +213,8 @@ const PROGRAM = { 1: 'stopped', 2: 'running', 3: 'paused' };
 function linkState() {
   const s = stream.status;
   const dot = $('link-dot');
-  dot.className = `rp-dot ${s === 'live' ? 'ok' : s === 'offline' ? 'bad' : 'warn'}`;
+  dot.className = `status-dot ${s === 'live' ? 'connected' : s === 'offline' ? '' : 'warn'}`;
+  $('robot-dot').className = `status-dot ${s === 'live' ? 'connected' : s === 'no-robot' || s === 'offline' ? '' : 'warn'}`;
   $('link-text').textContent = {
     live: 'Robot connected',
     stale: 'Telemetry stale',
@@ -273,6 +284,13 @@ function paintLive() {
       if (level) el.classList.add(level);
     }
   }
+  const tcp = f && Array.isArray(f.tcp) ? f.tcp : null;
+  const jts = f && Array.isArray(f.joints) ? f.joints : null;
+  ['x', 'y', 'z'].forEach((a, i) => { $(`telBar_${a}`).textContent = tcp ? fmt(tcp[i]) : '--'; });
+  for (let i = 0; i < 6; i++) $(`telBar_j${i + 1}`).textContent = jts ? fmt(jts[i]) : '--';
+  $('telBar_op').textContent = f ? (PROGRAM[f.program_state] || 'unknown').toUpperCase() : (live ? '—' : 'OFFLINE');
+  const fz = f && Array.isArray(f.force) ? f.force[2] : null;
+  $('telBar_mode').textContent = typeof fz === 'number' ? `${fmt(fz)} N` : '—';
   const jt = $('mon-joints');
   if (jt) {
     const j = f && Array.isArray(f.joints) ? f.joints : null;
@@ -293,20 +311,31 @@ function paintLive() {
 
 /* ------------------------------------------------------------ helpers */
 
-const tile = (key, label, sub = '') => `<div class="rp-tile" data-live="${key}">
-  <div class="k">${esc(label)}</div><div class="v">—</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`;
+/* The ABB panel's status card: gradient icon, small label, bold value. */
+const TILE_ICON = {
+  link: ['linear-gradient(135deg,var(--accent),var(--green3))', '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="white" stroke="none"/>'],
+  program: ['linear-gradient(135deg,var(--orange2),var(--orange))', '<polygon points="5 3 19 12 5 21 5 3"/>'],
+  fault: ['linear-gradient(135deg,#c62828,#e53935)', '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'],
+  control: ['linear-gradient(135deg,#6366f1,#818cf8)', '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'],
+  force: ['linear-gradient(135deg,#7C3AED,#9333ea)', '<path d="M12 3v14M6 11l6 6 6-6M5 21h14"/>'],
+  age: ['linear-gradient(135deg,#1565C0,#1976D2)', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+};
+const tile = (key, label, sub = '') => {
+  const [bg, icon] = TILE_ICON[key] || TILE_ICON.age;
+  return `<div class="home-status-card rp-tile" data-live="${key}">
+  <div class="home-status-icon" style="background:${bg};"><svg viewBox="0 0 24 24">${icon}</svg></div>
+  <div><div class="home-status-label">${esc(label)}</div><div class="home-status-val v">—</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div></div>`;
+};
 
-const cardHtml = (title, body, id = '') => `<div class="rp-card"${id ? ` id="${id}"` : ''}>
-  <div class="rp-card-title">${esc(title)}</div>${body}</div>`;
+/** The ABB panel's card: a header with a dot and an upper-case title. */
+const cardHead = (title, right = '') => `<div class="card-hdr"><div class="card-hdr-left"><div class="card-hdr-dot"></div><span class="card-hdr-title">${esc(title)}</span></div>${
+  right ? `<div class="card-hdr-right">${right}</div>` : ''}</div>`;
+const cardHtml = (title, body, id = '') => `<div class="card"${id ? ` id="${id}"` : ''}>${cardHead(title)}${body}</div>`;
 
 /** A feature this robot does not have, shown in place and greyed. */
-const greyed = (title, why, sample) => `<div class="rp-card">
-  <div class="rp-card-title">${esc(title)} <span class="tag">not on this robot</span></div>
+const greyed = (title, why, sample) => `<div class="card rp-na-card">${cardHead(title, '<span class="tag">not on this robot</span>')}
   <div class="rp-greyed-note"><svg viewBox="0 0 24 24"><use href="#rpi-na"/></svg><span>${esc(why)}</span></div>
   <div class="rp-greyed" aria-hidden="true">${sample}</div></div>`;
-
-const titleHtml = (id, label) => `<div class="rp-page-title"><h1>${esc(label)}</h1>${
-  ABB_NAMES[id] !== label ? `<span class="rp-same">In the same place as ${esc(ABB_NAMES[id])} on the ABB panel</span>` : ''}</div>`;
 
 function readinessList(r) {
   const items = (r && r.items) || [];
@@ -341,21 +370,37 @@ function sanderWithPlaceholder(host) {
 const BUILD = {
   async home(root) {
     root.innerHTML += `
-      <div class="rp-g1 rp-card"><div class="rp-card-title">Cell status</div>
-        <div class="rp-tiles">
-          ${tile('link', 'Robot link')}${tile('program', 'Program')}${tile('fault', 'Fault')}
-          ${tile('control', 'Control')}${tile('force', 'Force Z')}${tile('age', 'Data age')}
-        </div></div>
-      <div class="rp-g2">
+      <div class="home-hero">
+        <div class="home-hero-content">
+          <div class="home-hero-tag">Rapid Solutions International</div>
+          <div class="home-hero-title" id="home-title">${esc($('brand-name').textContent)}</div>
+          <div class="home-hero-sub">Automated surface sanding — Fairino collaborative arm with full remote control</div>
+          <div class="home-hero-stats">
+            <div class="home-stat"><div class="home-stat-val" id="home-axes">${esc((robotInfo && robotInfo.axes) || 6)}</div><div class="home-stat-lbl">Axes</div></div>
+            <div class="home-stat"><div class="home-stat-val">${esc((robotInfo && robotInfo.model ? robotInfo.model.split('-')[0] : '') || '—')}</div><div class="home-stat-lbl">Model</div></div>
+            <div class="home-stat"><div class="home-stat-val">${esc((robotInfo && robotInfo.software) || '—')}</div><div class="home-stat-lbl">Controller</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="home-status-row">
+        ${tile('link', 'Robot link')}${tile('program', 'Program')}${tile('fault', 'Fault')}
+        ${tile('control', 'Control')}${tile('force', 'Force Z')}${tile('age', 'Data age')}
+      </div>
+      ${cardHtml('How It Works — Workflow', `<div class="home-workflow">
+        <div class="home-step"><div class="home-step-num" data-n="1">Configure</div><div class="home-step-title">Sanding Setup</div>
+          <div class="home-step-desc">Set the tool, the frames, the sander and the recipe for the part.</div>
+          <button class="home-step-link" data-go="paint">Go to Sanding Setup &#8594;</button></div>
+        <div class="home-step"><div class="home-step-num" data-n="2">Teach</div><div class="home-step-title">Teach Positions</div>
+          <div class="home-step-desc">Jog or hand-guide the arm and record the sanding path. Check each point before running.</div>
+          <button class="home-step-link" data-go="teach">Go to Jog / Teach &#8594;</button></div>
+        <div class="home-step"><div class="home-step-num" data-n="3">Run</div><div class="home-step-title">Run the Job</div>
+          <div class="home-step-desc">Start the sander and run or replay the job. Watch the arm, faults and history on Monitor.</div>
+          <button class="home-step-link" data-go="operation">Go to Operation &#8594;</button></div>
+      </div>`)}
+      <div class="g2">
         ${cardHtml('Sanding readiness', '<div id="home-ready">loading…</div>')}
         ${cardHtml('Robot', '<div id="home-robot">loading…</div>')}
-      </div>
-      ${cardHtml('How it works', `<div class="rp-steps">
-        <div class="rp-step"><b>1. Set up</b><p>Tool, frames, sander and recipe.</p><button class="rp-link" data-go="paint">Go to Sanding Setup →</button></div>
-        <div class="rp-step"><b>2. Teach</b><p>Jog or hand-guide the arm and record the path.</p><button class="rp-link" data-go="teach">Go to Jog / Teach →</button></div>
-        <div class="rp-step"><b>3. Run</b><p>Start the sander and run or replay the job.</p><button class="rp-link" data-go="operation">Go to Operation →</button></div>
-        <div class="rp-step"><b>4. Check</b><p>Watch the arm, faults and the history.</p><button class="rp-link" data-go="status">Go to Monitor →</button></div>
-      </div>`)}`;
+      </div>`;
     const refresh = async () => {
       try { $('home-ready').innerHTML = readinessList(await api.get('/api/v1/sanding/readiness')); }
       catch (e) { $('home-ready').textContent = say(e); }
@@ -370,7 +415,7 @@ const BUILD = {
 
   async operation(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         <div class="panel" id="op-sander"></div>
         ${cardHtml('Program', `
           <div id="op-exec">loading…</div>
@@ -426,13 +471,12 @@ const BUILD = {
 
   async status(root) {
     root.innerHTML += `
-      <div class="rp-g1 rp-card"><div class="rp-card-title">Robot status</div>
-        <div class="rp-tiles">${tile('link', 'Robot link')}${tile('program', 'Program')}${tile('fault', 'Fault')}${tile('control', 'Control')}${tile('age', 'Data age')}</div></div>
-      <div class="rp-g2">
+      <div class="home-status-row">${tile('link', 'Robot link')}${tile('program', 'Program')}${tile('fault', 'Fault')}${tile('control', 'Control')}${tile('age', 'Data age')}</div>
+      <div class="g2">
         ${cardHtml('Axis positions', '<table><thead><tr><th>Axis</th><th>Angle</th><th>Limits</th></tr></thead><tbody id="mon-joints"></tbody></table>')}
         ${cardHtml('Position (TCP) and force', '<table><thead><tr><th></th><th>Pose</th><th>Force</th></tr></thead><tbody id="mon-tcp"></tbody></table>')}
       </div>
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Gateway health', '<div id="mon-health">loading…</div>')}
         ${cardHtml('Activity log', '<div id="log"></div>')}
       </div>`;
@@ -456,10 +500,10 @@ const BUILD = {
 
   async reports(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Alarms, last 30 days', '<div id="rep-alarms">loading…</div>')}
         ${greyed('Production report', 'This robot does not count parts or working time yet, so there are no daily production figures or PDF report as on the ABB cell.',
-          '<div class="rp-tiles"><div class="rp-tile"><div class="k">Parts sanded</div><div class="v">0</div></div><div class="rp-tile"><div class="k">Utilization</div><div class="v">0%</div></div><div class="rp-tile"><div class="k">Parts / hour</div><div class="v">0</div></div></div>')}
+          '<div class="home-status-row"><div class="home-status-card"><div><div class="home-status-label">Parts sanded</div><div class="home-status-val">0</div></div></div><div class="home-status-card"><div><div class="home-status-label">Utilization</div><div class="home-status-val">0%</div></div></div><div class="home-status-card"><div><div class="home-status-label">Parts / hour</div><div class="home-status-val">0</div></div></div></div>')}
       </div>
       <div id="rep-audit"></div>`;
     const refresh = async () => {
@@ -480,7 +524,7 @@ const BUILD = {
 
   async controls(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('System state', `
           <div class="field-row"><label>Arm power</label><span class="spacer"></span>
             <button class="btn" id="mc-on" data-cmd="1">Enable</button>
@@ -513,7 +557,7 @@ const BUILD = {
 
   async control(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Robot global speed', `
           <div id="cc-speed">loading…</div>
           <div class="field-row">
@@ -524,7 +568,7 @@ const BUILD = {
           <div class="small faint">Program and replay speeds are a share of this value. The pendant can change it without the gateway seeing it.</div>`)}
         ${cardHtml('Go-to and release rules', '<div id="cc-policy">loading…</div>')}
       </div>
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Sanding disc', '<div id="cc-disc">loading…</div>')}
         ${greyed('Corner and keep-wet tuning', 'These are paint process settings of the ABB cell. Sanding has no equivalent here; its values are in Recipe Setup.',
           '<div class="field-row"><label>Corner mode</label><select><option>—</option></select></div><div class="field-row"><label>Keep-wet</label><input value="0"></div>')}
@@ -560,11 +604,11 @@ const BUILD = {
 
   async paint(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Sanding readiness', '<div id="ss-ready">loading…</div>')}
         ${cardHtml('Sanding hardware', '<div id="ss-hw">loading…</div>')}
       </div>
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Force reading', '<div id="ss-force">loading…</div>')}
         ${cardHtml('Tool, frames and payload', '<div id="ss-tool">loading…</div><div class="small faint" style="margin-top:8px">Taught and written to the controller by an engineer; shown here only.</div>')}
       </div>`;
@@ -598,7 +642,7 @@ const BUILD = {
 
   async coats(root) {
     root.innerHTML += `
-      <div class="rp-g2">
+      <div class="g2">
         ${cardHtml('Sanding recipes', '<div id="rs-list">loading…</div>')}
         ${cardHtml('Recipe', '<div id="rs-one" class="small dim">Pick a recipe to see its values.</div>')}
       </div>`;
@@ -637,7 +681,7 @@ const BUILD = {
           <label style="margin-left:14px">Speed</label>
           <select id="jg-vel"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select>
         </div>
-        <div class="rp-g2" style="margin:10px 0 0">
+        <div class="g2" style="margin:10px 0 0">
           <div><div class="small dim" style="margin-bottom:6px">Joints</div><div class="rp-jog" id="jg-joints"></div></div>
           <div><div class="small dim" style="margin-bottom:6px">Tool position (base frame)</div><div class="rp-jog" id="jg-lin"></div></div>
         </div>
@@ -772,13 +816,13 @@ function buildNav() {
     if (mine && !mine.includes(id)) continue;
     if (group && g !== group) {
       const d = document.createElement('div');
-      d.className = 'rp-divider';
+      d.className = 'sidebar-divider';
       nav.append(d);
     }
     group = g;
     const na = UNAVAILABLE[id];
     const b = document.createElement('button');
-    b.className = `rp-nav-item${na ? ' unavailable' : ''}`;
+    b.className = `sidebar-nav-item${na ? ' unavailable' : ''}`;
     b.dataset.tab = id;
     b.title = na ? `Not on this robot: ${na}` : label;
     b.innerHTML = `<svg viewBox="0 0 24 24"><use href="#${icon}"/></svg><span>${esc(label)}</span>${na ? '<span class="rp-na">N/A</span>' : ''}`;
@@ -786,10 +830,9 @@ function buildNav() {
     nav.append(b);
 
     const sec = document.createElement('section');
-    sec.className = 'rp-tab';
+    sec.className = 'tab-panel rp-tab';
     sec.id = `tab-${id}`;
     sec.hidden = true;
-    sec.innerHTML = titleHtml(id, label);
     $('tabs').append(sec);
   }
 }
@@ -802,9 +845,10 @@ async function select(id, push = true) {
   current = id;
   for (const [s] of visible) {
     $(`tab-${s}`).hidden = s !== id;
-    document.querySelector(`.rp-nav-item[data-tab="${s}"]`).classList.toggle('active', s === id);
+    $(`tab-${s}`).classList.toggle('active', s === id);
+    document.querySelector(`.sidebar-nav-item[data-tab="${s}"]`).classList.toggle('active', s === id);
   }
-  $('sidebar').classList.remove('open');
+  closeMenu();
   if (push && location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`);
   document.title = `${slot[2]} · ${robotInfo ? robotInfo.model : 'Robot panel'}`;
   const root = $(`tab-${id}`);
@@ -815,7 +859,7 @@ async function select(id, push = true) {
   }
   built.set(id, null);
   if (UNAVAILABLE[id]) {
-    root.innerHTML += `<div class="rp-card rp-unavailable">
+    root.innerHTML += `<div class="card rp-unavailable">
       <svg viewBox="0 0 24 24"><use href="#${slot[1]}"/></svg>
       <h2>Not on this robot</h2>
       <p>${esc(UNAVAILABLE[id])}</p></div>`;
@@ -852,7 +896,8 @@ async function boot() {
     return; // a 401 already sent us to the sign-in
   }
   $('user-name').textContent = session.user;
-  $('user-role').textContent = session.role;
+  $('user-role').textContent = String(session.role || '—').toUpperCase();
+  $('user-role').style.background = ROLE_COLORS[session.role] || '#64748b';
   if (level(session.role) < 1) $('btn-lease').hidden = true;
   buildNav();
   syncControls();
@@ -872,7 +917,6 @@ async function boot() {
     try { const c = await api.get('/api/v1/cell'); name = c && c.robot && c.robot.name; } catch { /* optional */ }
     const title = name || `${robotInfo.model ? robotInfo.model.split('-')[0] : 'Fairino'} sanding cell`;
     $('brand-name').textContent = title;
-    $('brand-name-m').textContent = title;
     $('brand-sub').textContent = `Fairino ${robotInfo.model || ''} · ${robotInfo.software || ''}`;
   } catch (e) {
     $('brand-sub').textContent = 'no controller answer';
