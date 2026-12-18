@@ -52,6 +52,11 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("FWS_PANEL_GATEWAY_KEY_FILE"),
         help="file holding the gateway API key the panel uses (keep it 0600)",
     )
+    s.add_argument(
+        "--camera-file",
+        default=os.environ.get("FWS_PANEL_CAMERA_FILE"),
+        help="JSON file describing the cell's PTZ camera (see fws_panel/camera.py)",
+    )
 
     a = sub.add_parser("adduser", help="create an account")
     a.add_argument("name")
@@ -99,7 +104,10 @@ def _serve(args) -> int:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     settings = Settings(
-        gateway=args.gateway, gateway_key_file=args.gateway_key_file, db=args.db
+        gateway=args.gateway,
+        gateway_key_file=args.gateway_key_file,
+        db=args.db,
+        camera_file=args.camera_file,
     )
     if settings.gateway_key_file:
         settings.gateway_key()  # fail now, not on the first request

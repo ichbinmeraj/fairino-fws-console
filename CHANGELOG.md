@@ -7,6 +7,7 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 ## [Unreleased]
 
 ### Added
+- Robot panel (fws-panel): the cell's network PTZ camera for the Camera tab, laid out like the ABB panel's Camera tab. `fws_panel/web/camera.js` (`cameraTab(root, api)`) shows the live picture (SD snapshots, HD through ffmpeg when installed), a pan/tilt/zoom pad with speed, Home, the pan/tilt position, a snapshot download and the link state. The panel keeps the camera's login on the robot's computer (`fws-panel serve --camera-file`, see `fws_panel/camera.py`) and serves `/api/camera`, `/api/camera/frame`, `/api/camera/position` and `/api/camera/ptz`. Anyone signed in watches, operators and up move it, admins and engineers set Home. A move stops by itself 0.8 s after its last renewal.
 - Controller tab, Power-up group: the loaded program, whether the controller loads one by itself at power-up (the "read power-up setting" button, about 15 s), and which configurable inputs can start the arm. Needs fairino-fws #66.
 - Controller tab, Versions and Upgrade groups: robot software, QNX and the firmware of every board, the path to the site's target release, what changes on the way, and the checks before and after. Shows whether installing from FWS is on, staged packages and the last install. Joint-drive firmware stays outside FWS. Needs fairino-fws #68.
 
