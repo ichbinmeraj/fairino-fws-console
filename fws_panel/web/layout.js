@@ -52,7 +52,6 @@ export const UNAVAILABLE = {
     + 'quality check. On the ABB cell this place holds Paint Check.',
   profiles: 'Saved setting profiles are not on this robot yet. Sanding values '
     + 'are kept as recipes in Recipe Setup.',
-  camera: 'No camera is connected to this cell.',
 };
 
 /**

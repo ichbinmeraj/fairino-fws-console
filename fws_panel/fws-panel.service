@@ -4,6 +4,11 @@
 #   (key file: /etc/fws-panel/gateway-key, mode 600, owned by the service user)
 #   sudo systemctl enable --now fws-panel
 #
+# The cell's PTZ camera (optional): add
+#   --camera-file /etc/fws-panel/camera.json
+# to ExecStart, with the camera's password in the file that camera.json
+# names (mode 600, owned by the service user). See fws_panel/camera.py.
+#
 # Adjust User= and the path to fws-panel to the install.
 [Unit]
 Description=Robot panel (fws-panel) for the FWS gateway

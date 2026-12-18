@@ -20,6 +20,7 @@ import contextlib
 import http.client
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.websockets import WebSocketDisconnect
 
 from . import allow
+from .camera import MOVES, Camera, CameraConfig, CameraError
 from .users import ROLE_LEVELS, Accounts, LoginThrottle, UserError
 
 log = logging.getLogger("fws_panel")
@@ -57,7 +59,15 @@ SHARED_JS = frozenset(
     }
 )
 PANEL_FILES = frozenset(
-    {"index.html", "panel.js", "layout.js", "panel.css", "abb.css", "logo.png"}
+    {
+        "index.html",
+        "panel.js",
+        "layout.js",
+        "panel.css",
+        "abb.css",
+        "logo.png",
+        "camera.js",
+    }
 )
 
 MAX_BODY = 2 * 1024 * 1024
@@ -70,6 +80,8 @@ class Settings:
     gateway_key_file: str | None = None
     db: str = "/var/lib/fws-panel/panel.db"
     timeout_s: float = 30.0
+    #: JSON file describing the cell's network camera (see camera.py); none: no camera.
+    camera_file: str | None = None
     extra: dict = field(default_factory=dict)
 
     def gateway_key(self) -> str | None:
@@ -114,7 +126,11 @@ def _ws_key_protocol(key: str) -> str:
 
 
 def create_app(
-    settings: Settings, *, accounts: Accounts | None = None, forward=None
+    settings: Settings,
+    *,
+    accounts: Accounts | None = None,
+    forward=None,
+    camera: Camera | None = None,
 ) -> FastAPI:
     accounts = accounts or Accounts(settings.db)
     throttle = LoginThrottle()
@@ -128,6 +144,11 @@ def create_app(
     )
     app.state.accounts = accounts
     app.state.settings = settings
+    if camera is None and settings.camera_file:
+        camera = Camera(
+            CameraConfig.load(settings.camera_file, str(Path(settings.db).parent))
+        )
+    app.state.camera = camera
 
     def gateway_request(
         method: str, target: str, body: bytes | None, headers: dict[str, str]
@@ -370,6 +391,89 @@ def create_app(
                 status_code=502,
             )
         return Response(data, status_code=status, media_type=ctype)
+
+    # ------------------------------------------------------------ camera
+
+    def cam() -> Camera:
+        if camera is None:
+            raise HTTPException(404, "no camera is set up for this panel")
+        return camera
+
+    async def on_camera(fn, *args):
+        try:
+            return await asyncio.to_thread(fn, *args)
+        except CameraError as e:
+            raise HTTPException(502, str(e)) from None
+
+    @app.get("/api/camera")
+    async def camera_info(request: Request):
+        who(request)
+        if camera is None:
+            return {"configured": False}
+        return camera.info()
+
+    @app.get("/api/camera/frame")
+    async def camera_frame(request: Request, quality: str = "sd", after: int = 0):
+        who(request)
+        c = cam()
+        if quality == "hd":
+            if not c.info()["hd"]:
+                raise HTTPException(409, "HD needs ffmpeg on the robot's computer")
+            got = await asyncio.to_thread(c.hd.next, after)
+            if got is None:
+                raise HTTPException(504, "the camera sent no picture")
+            seq, jpeg = got
+            return Response(
+                jpeg, media_type="image/jpeg", headers={"x-frame-seq": str(seq)}
+            )
+        jpeg = await on_camera(c.snapshot)
+        return Response(jpeg, media_type="image/jpeg")
+
+    @app.get("/api/camera/position")
+    async def camera_position(request: Request):
+        who(request)
+        return await on_camera(cam().position)
+
+    @app.post("/api/camera/ptz")
+    async def camera_ptz(request: Request):
+        s = need(request, "operator")
+        c = cam()
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            raise HTTPException(400, "send a JSON object")
+        action = body.get("action")
+        hold = body.get("hold")
+        if hold is not None and not (
+            isinstance(hold, str) and re.fullmatch(r"[A-Za-z0-9_-]{4,40}", hold)
+        ):
+            raise HTTPException(400, "bad hold id")
+        if action == "move":
+            direction = body.get("direction")
+            if direction not in MOVES:
+                raise HTTPException(400, "unknown direction")
+            speed = body.get("speed", 4)
+            if not isinstance(speed, int) or not 1 <= speed <= 9:
+                raise HTTPException(400, "speed must be 1 to 9")
+            await on_camera(c.move, direction, speed, hold)
+        elif action == "stop":
+            await on_camera(c.stop, hold)
+        elif action == "home":
+            await on_camera(c.go_home)
+            log.info("%s (%s) camera to Home", s.username, s.role)
+        elif action == "set-home":
+            if ROLE_LEVELS[s.role] < ROLE_LEVELS["admin"]:
+                raise HTTPException(
+                    403, "setting Home needs the admin or engineer role"
+                )
+            h = await on_camera(c.set_home)
+            log.info("%s (%s) set camera Home to %s", s.username, s.role, h)
+            return {"home": h}
+        else:
+            raise HTTPException(400, "action must be move, stop, home or set-home")
+        return Response(status_code=204)
 
     # ------------------------------------------------------------ live streams
 
