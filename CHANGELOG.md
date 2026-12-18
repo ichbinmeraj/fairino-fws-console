@@ -6,6 +6,9 @@ follows [Keep a Changelog](https://keepachangelog.com/); the project follows
 
 ## [Unreleased]
 
+### Changed
+- Robot panel (`fws-panel`) now uses the ABB paint panel's own stylesheet and layout: the same sidebar with logos, user and role badge, the TCP and joints strip along the top, the green overview hero and status cards, and the ABB card headers and buttons. The tab order, greyed "not on this robot" items, sign-in and stop are unchanged; the stop stays labelled Stop, not E-stop.
+
 ### Added
 - Controller tab, Power-up group: the loaded program, whether the controller loads one by itself at power-up (the "read power-up setting" button, about 15 s), and which configurable inputs can start the arm. Needs fairino-fws #66.
 - Controller tab, Versions and Upgrade groups: robot software, QNX and the firmware of every board, the path to the site's target release, what changes on the way, and the checks before and after. Shows whether installing from FWS is on, staged packages and the last install. Joint-drive firmware stays outside FWS. Needs fairino-fws #68.
