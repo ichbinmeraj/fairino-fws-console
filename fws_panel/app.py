@@ -27,7 +27,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from starlette.concurrency import iterate_in_threadpool
 from starlette.websockets import WebSocketDisconnect
 
 from . import allow
@@ -433,6 +434,54 @@ def create_app(
     async def camera_position(request: Request):
         who(request)
         return await on_camera(cam().position)
+
+    @app.post("/api/camera/audio-ticket")
+    async def camera_audio_ticket(request: Request):
+        s = who(request)
+        c = cam()
+        if not c.info()["audio"]:
+            raise HTTPException(409, "this camera's sound is off")
+        log.info("%s (%s) listens to the camera", s.username, s.role)
+        return {"ticket": c.ticket()}
+
+    # The page's <audio> can't send the sign-in header, so it brings a
+    # one-time ticket instead, never the sign-in token itself.
+    @app.get("/api/camera/audio")
+    async def camera_audio(ticket: str = ""):
+        c = cam()
+        if not c.use_ticket(ticket):
+            raise HTTPException(401, "listen ticket missing or used")
+        try:
+            chunks = c.listen()
+        except CameraError as e:
+            raise HTTPException(409, str(e)) from None
+        return StreamingResponse(
+            iterate_in_threadpool(chunks),
+            media_type="audio/mpeg",
+            headers={"cache-control": "no-store", "x-accel-buffering": "no"},
+        )
+
+    @app.get("/api/camera/settings")
+    async def camera_settings(request: Request):
+        need(request, "admin")
+        return await on_camera(cam().settings)
+
+    @app.put("/api/camera/settings")
+    async def camera_settings_put(request: Request):
+        s = need(request, "admin")
+        c = cam()
+        try:
+            patch = await request.json()
+        except ValueError:
+            patch = None
+        try:
+            after = await asyncio.to_thread(c.update_settings, patch)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        except CameraError as e:
+            raise HTTPException(502, str(e)) from None
+        log.info("%s (%s) changed camera settings: %s", s.username, s.role, patch)
+        return after
 
     @app.post("/api/camera/ptz")
     async def camera_ptz(request: Request):

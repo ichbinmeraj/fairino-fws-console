@@ -11,14 +11,18 @@ What it offers the panel:
   video stream through ffmpeg when ffmpeg is installed;
 - pan, tilt and zoom while a button is held: each move is a short lease the
   page renews, so a closed tab or a lost network can't leave it turning;
-- the pan/tilt position, a Home view, and going to it.
+- the pan/tilt position, a Home view, and going to it;
+- the camera's microphone as an MP3 stream through ffmpeg (when the camera
+  file says "audio": true);
+- the camera's own video-stream and picture settings, as on the portal's
+  Cameras tab.
 
 The camera is configured from a small JSON file (`fws-panel serve
 --camera-file`), so nothing about it lives in the repository:
 
     {"name": "FR20 camera", "address": "10.10.10.244", "username": "admin",
      "password_file": "/etc/fws-panel/camera-password",
-     "home": {"pan": 222, "tilt": 0}}
+     "home": {"pan": 222, "tilt": 0}, "audio": true}
 """
 
 from __future__ import annotations
@@ -64,6 +68,18 @@ FRAME_TTL_S = 0.2
 HD_IDLE_S = 10.0
 HD_WIDTH = 1280
 HD_FPS = 8
+#: Most people listening at once; each one is an ffmpeg.
+MAX_LISTENERS = 4
+#: A listen ticket (for the page's <audio>, which can't send a header) lasts this long.
+TICKET_S = 30.0
+CODEC_NAME = {1: "h264", 2: "h265"}
+CODEC_ID = {v: k for k, v in CODEC_NAME.items()}
+IMAGE_KEYS = {
+    "brightness": "Brightness",
+    "contrast": "Contrast",
+    "saturation": "Saturation",
+    "sharpness": "Sharpness",
+}
 
 
 class CameraError(Exception):
@@ -78,6 +94,7 @@ class CameraConfig:
     password: str
     home: dict | None = None
     home_file: str | None = None
+    audio: bool = False
 
     @classmethod
     def load(cls, path: str, state_dir: str | None = None) -> CameraConfig:
@@ -107,6 +124,7 @@ class CameraConfig:
             password=password,
             home=_check_home(home) if home is not None else None,
             home_file=home_file,
+            audio=bool(d.get("audio", False)),
         )
 
 
@@ -297,10 +315,13 @@ class Camera:
         self.frame_lock = threading.Lock()
         from urllib.parse import quote
 
-        self.hd = HdFeed(
+        self._rtsp = (
             f"rtsp://{quote(conf.username, safe='')}:{quote(conf.password, safe='')}"
-            f"@{conf.address}:554/media/video1"
+            f"@{conf.address}:554/media/video"
         )
+        self.hd = HdFeed(self._rtsp + "1")
+        self.listeners = 0
+        self.tickets: dict[str, float] = {}
 
     def info(self) -> dict:
         return {
@@ -309,6 +330,8 @@ class Camera:
             "ptz": True,
             "home": self.conf.home is not None,
             "hd": HdFeed.available(),
+            "audio": self.conf.audio and HdFeed.available(),
+            "settings": True,
         }
 
     # -------------------------------------------------------- pictures
@@ -420,6 +443,145 @@ class Camera:
             os.replace(tmp, self.conf.home_file)
         self.conf.home = h
         return h
+
+    # -------------------------------------------------------- sound
+
+    def ticket(self) -> str:
+        """A one-time, short-lived pass for one listen request."""
+        now = time.monotonic()
+        self.tickets = {t: x for t, x in self.tickets.items() if x > now}
+        t = secrets.token_urlsafe(24)
+        self.tickets[t] = now + TICKET_S
+        return t
+
+    def use_ticket(self, t: str | None) -> bool:
+        exp = self.tickets.pop(t or "", 0.0)
+        return exp > time.monotonic()
+
+    def listen(self):
+        """The microphone (from the light sub stream) as MP3 chunks, one ffmpeg
+        per listener. Quiet rooms are lifted by a level normaliser."""
+        if not (self.conf.audio and HdFeed.available()):
+            raise CameraError("this camera's sound is off")
+        if self.listeners >= MAX_LISTENERS:
+            raise CameraError("too many people are listening")
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "quiet", "-rtsp_transport", "tcp",
+            "-i", self._rtsp + "2", "-vn",
+            "-af", "highpass=f=120,dynaudnorm=f=100:g=5:m=20",
+            "-ac", "1", "-ar", "22050", "-c:a", "libmp3lame", "-b:a", "48k",
+            "-flush_packets", "1", "-f", "mp3", "pipe:1",
+        ]  # fmt: skip
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.listeners += 1
+
+        def chunks():
+            try:
+                while True:
+                    b = proc.stdout.read(4096) if proc.stdout else b""
+                    if not b:
+                        return
+                    yield b
+            finally:
+                proc.terminate()
+                self.listeners -= 1
+
+        return chunks()
+
+    # -------------------------------------------------------- settings
+
+    def settings(self) -> dict:
+        """The main stream's encoding and the picture, with the camera's limits."""
+        with self.lock:
+            streams = self._lapi("/Media/Video/Streams/DetailInfos") or {}
+            caps = self._lapi("/Media/Video/Capabilities") or {}
+            enh = self._lapi("/Image/Enhance") or {}
+        main = next(
+            (v.get("VideoEncodeInfo") for v in streams.get("VideoStreamInfos", [])
+             if v.get("ID") == 0),
+            None,
+        )  # fmt: skip
+        cap0 = next(
+            (c for c in caps.get("StreamCapabilityList", []) if c.get("ID") == 0), None
+        )
+        if not main or not cap0:
+            raise CameraError("the camera did not describe its main stream")
+        res = lambda r: f"{r['Width']}x{r['Height']}"  # noqa: E731
+        rl = cap0.get("ResolutionCapabilityList", [])
+        return {
+            "video": {
+                "resolution": res(main["Resolution"]),
+                "fps": main["FrameRate"],
+                "bitrate": main["BitRate"],
+                "codec": CODEC_NAME.get(main.get("EncodeFormat"), "h265"),
+            },
+            "options": {
+                "resolutions": [res(r) for r in rl],
+                "max_fps": cap0.get("MaxFrameRate", 30),
+                "min_bitrate": min((r["MinBitRate"] for r in rl), default=128),
+                "max_bitrate": max((r["MaxBitRate"] for r in rl), default=16384),
+                "codecs": [
+                    CODEC_NAME[f] for f in caps.get("EncodeFormatList", [])
+                    if f in CODEC_NAME
+                ],
+            },
+            "image": {k: enh.get(v) for k, v in IMAGE_KEYS.items()},
+        }  # fmt: skip
+
+    def update_settings(self, patch: dict) -> dict:
+        """Changes only the fields given, checked against the camera's limits."""
+        if not isinstance(patch, dict) or set(patch) - {"video", "image"}:
+            raise ValueError("send video and/or image")
+        now = self.settings()
+        opt = now["options"]
+        v = patch.get("video") or {}
+        im = patch.get("image") or {}
+        if not isinstance(v, dict) or not isinstance(im, dict):
+            raise ValueError("video and image must be objects")
+        if set(v) - {"resolution", "fps", "bitrate", "codec"}:
+            raise ValueError("video takes resolution, fps, bitrate and codec")
+        if set(im) - set(IMAGE_KEYS):
+            raise ValueError("image takes brightness, contrast, saturation, sharpness")
+        if "resolution" in v and v["resolution"] not in opt["resolutions"]:
+            raise ValueError(f"the camera can't do {v['resolution']}")
+        if "fps" in v and not (
+            isinstance(v["fps"], int) and 1 <= v["fps"] <= opt["max_fps"]
+        ):
+            raise ValueError(f"frame rate must be 1 to {opt['max_fps']}")
+        if "bitrate" in v and not (
+            isinstance(v["bitrate"], int)
+            and opt["min_bitrate"] <= v["bitrate"] <= opt["max_bitrate"]
+        ):
+            raise ValueError(
+                f"bitrate must be {opt['min_bitrate']} to {opt['max_bitrate']} kbit/s"
+            )
+        if "codec" in v and v["codec"] not in opt["codecs"]:
+            raise ValueError(f"the camera can't encode {v['codec']}")
+        for k, x in im.items():
+            if not (isinstance(x, int) and 0 <= x <= 255):
+                raise ValueError(f"{k} must be 0 to 255")
+        with self.lock:
+            if v:
+                streams = self._lapi("/Media/Video/Streams/DetailInfos")
+                main = next(s for s in streams["VideoStreamInfos"] if s["ID"] == 0)[
+                    "VideoEncodeInfo"
+                ]
+                if "resolution" in v:
+                    w, h = (int(n) for n in v["resolution"].split("x"))
+                    main["Resolution"] = {"Width": w, "Height": h}
+                if "fps" in v:
+                    main["FrameRate"] = v["fps"]
+                if "bitrate" in v:
+                    main["BitRate"] = v["bitrate"]
+                if "codec" in v:
+                    main["EncodeFormat"] = CODEC_ID[v["codec"]]
+                self._lapi("/Media/Video/Streams/DetailInfos", "PUT", streams)
+            if im:
+                enh = self._lapi("/Image/Enhance")
+                for k, x in im.items():
+                    enh[IMAGE_KEYS[k]] = x
+                self._lapi("/Image/Enhance", "PUT", enh)
+        return self.settings()
 
     def close(self):
         self._cancel_timer()

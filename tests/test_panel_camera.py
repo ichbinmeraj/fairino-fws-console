@@ -30,6 +30,52 @@ class FakeLapi:
         self.calls = []
         self.position = {"Longitude": 131.0, "Latitude": 22.0}
         self.down = False
+        self.state = {
+            "/Media/Video/Streams/DetailInfos": {
+                "Num": 1,
+                "VideoStreamInfos": [
+                    {
+                        "ID": 0,
+                        "VideoEncodeInfo": {
+                            "EncodeFormat": 2,
+                            "Resolution": {"Width": 3840, "Height": 2160},
+                            "BitRate": 2944,
+                            "FrameRate": 20,
+                        },
+                    }
+                ],
+            },
+            "/Media/Video/Capabilities": {
+                "EncodeFormatList": [1, 2],
+                "StreamCapabilityList": [
+                    {
+                        "ID": 0,
+                        "MaxFrameRate": 20,
+                        "ResolutionCapabilityList": [
+                            {
+                                "Width": 3840,
+                                "Height": 2160,
+                                "MinBitRate": 128,
+                                "MaxBitRate": 16384,
+                            },
+                            {
+                                "Width": 1920,
+                                "Height": 1080,
+                                "MinBitRate": 128,
+                                "MaxBitRate": 16384,
+                            },
+                        ],
+                    }
+                ],
+            },
+            "/Image/Enhance": {
+                "Brightness": 128,
+                "Contrast": 128,
+                "Saturation": 128,
+                "Sharpness": 128,
+                "ImageRotation": 0,
+            },
+        }
 
     def request(self, method, path, body=None):
         if self.down:
@@ -47,6 +93,18 @@ class FakeLapi:
             )
         if path.endswith("/PTZ/AbsoluteMove") and method == "PUT":
             self.position = body
+        if method == "GET" and path.endswith(tuple(self.state)):
+            key = next(k for k in self.state if path.endswith(k))
+            return (
+                200,
+                json.dumps(
+                    {"Response": {"ResponseCode": 0, "Data": self.state[key]}}
+                ).encode(),
+                "application/json",
+            )
+        if method == "PUT" and path.endswith(tuple(self.state)):
+            key = next(k for k in self.state if path.endswith(k))
+            self.state[key] = body
         return 200, b'{"Response": {"ResponseCode": 0}}', "application/json"
 
     def cmds(self):
@@ -237,3 +295,80 @@ def test_camera_file_only_takes_plant_addresses(tmp_path):
         f.write_text(json.dumps({"address": addr, "password_file": str(pw)}))
         with pytest.raises(ValueError):
             CameraConfig.load(str(f))
+
+
+def test_settings_are_for_admins_and_engineers(env):
+    op = login(env.client, "op", "operator-pw")
+    assert env.client.get("/api/camera/settings", headers=op).status_code == 403
+    assert (
+        env.client.put(
+            "/api/camera/settings", headers=op, json={"image": {"brightness": 1}}
+        ).status_code
+        == 403
+    )
+    eng = login(env.client, "eng", "engineer-pw")
+    got = env.client.get("/api/camera/settings", headers=eng).json()
+    assert got["video"] == {
+        "resolution": "3840x2160",
+        "fps": 20,
+        "bitrate": 2944,
+        "codec": "h265",
+    }
+    assert got["options"]["resolutions"] == ["3840x2160", "1920x1080"]
+    assert got["image"]["brightness"] == 128
+    r = env.client.put(
+        "/api/camera/settings",
+        headers=eng,
+        json={
+            "video": {"resolution": "1920x1080", "codec": "h264"},
+            "image": {"contrast": 140},
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert (
+        r.json()["video"]["resolution"] == "1920x1080"
+        and r.json()["video"]["codec"] == "h264"
+    )
+    assert r.json()["image"]["contrast"] == 140
+    # The rest of the camera's own record is kept.
+    assert env.lapi.state["/Image/Enhance"]["ImageRotation"] == 0
+
+
+def test_settings_outside_the_cameras_limits_are_refused(env):
+    eng = login(env.client, "eng", "engineer-pw")
+    for body in (
+        {"video": {"resolution": "640x480"}},
+        {"video": {"fps": 60}},
+        {"video": {"bitrate": 99999}},
+        {"video": {"codec": "mjpeg"}},
+        {"image": {"brightness": 300}},
+        {"image": {"rotation": 1}},
+        {"zoom": 1},
+    ):
+        assert (
+            env.client.put("/api/camera/settings", headers=eng, json=body).status_code
+            == 400
+        ), body
+    assert env.lapi.state["/Image/Enhance"]["Brightness"] == 128
+
+
+def test_listening_takes_a_one_time_ticket(env, monkeypatch):
+    env.cam.conf.audio = True
+    monkeypatch.setattr(cam_mod.HdFeed, "available", staticmethod(lambda: True))
+    monkeypatch.setattr(env.cam, "listen", lambda: iter([b"ID3", b"mp3"]))
+    assert env.client.post("/api/camera/audio-ticket").status_code == 401
+    h = login(env.client, "view", "viewer-pw")
+    t = env.client.post("/api/camera/audio-ticket", headers=h).json()["ticket"]
+    assert env.client.get("/api/camera/audio").status_code == 401
+    r = env.client.get(f"/api/camera/audio?ticket={t}")
+    assert (
+        r.status_code == 200
+        and r.headers["content-type"] == "audio/mpeg"
+        and r.content == b"ID3mp3"
+    )
+    assert env.client.get(f"/api/camera/audio?ticket={t}").status_code == 401
+
+
+def test_sound_off_in_the_camera_file_means_no_ticket(env):
+    h = login(env.client, "view", "viewer-pw")
+    assert env.client.post("/api/camera/audio-ticket", headers=h).status_code == 409
